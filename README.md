@@ -1,3 +1,9 @@
+# Do-An-Lap-Trinh-Web
+
+Môn Lập trình web — Nhóm 7 (Đề tài: phân hệ **Inventory** / `WHS`).
+
+---
+
 # ERP Core
 
 **Trước khi phát triển:** đọc [Hướng dẫn kỹ thuật custom ERP.Core](CUSTOMIZATION_GUIDE.md). Thành viên làm trên fork; chỉ Leader được ghi và tích hợp vào repo gốc.
