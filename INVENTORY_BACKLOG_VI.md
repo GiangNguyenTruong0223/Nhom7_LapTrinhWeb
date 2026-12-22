@@ -9,7 +9,7 @@ Backlog ban đầu cho nhóm 4 người. Yêu cầu và tiêu chí nghiệm thu 
 | Vai trò | Người | Phần chính |
 | --- | --- | --- |
 | Leader | Giang | G0, backlog, duyệt schema/API, MF-04, review/integration, G3/G4 |
-| Thành viên 2 | Tú Huyền | Schema/stock movement, MF-01, data readiness |
+| Thành viên 2 | Tú Huyên | Schema/stock movement, MF-01, data readiness |
 | Thành viên 3 | Huyền Anh | MF-02, AI-01 |
 | Thành viên 4 | Hà | MF-03/MF-05, AI-02 |
 
@@ -19,14 +19,14 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 | ID | Việc | Owner | Reviewer | Phụ thuộc | Deadline | Trạng thái |
 | --- | --- | --- | --- | --- | --- | --- |
-| INV-00 | Chốt G0 và tạo hồ sơ `CUSTOMIZATION.md` | Giang | Tú Huyền | — | Chưa chốt | In progress |
-| INV-01 | Review yêu cầu/hiện trạng; đề xuất ERD, stock movement và API contract | Tú Huyền | Giang | G0 draft đã có; chốt thiết kế sau quyết định INV-00 | Chưa chốt | Todo |
-| INV-02 | MF-01 nhận hàng | Tú Huyền | Giang | INV-01 | Chưa chốt | Todo |
+| INV-00 | Chốt G0 và tạo hồ sơ `CUSTOMIZATION.md` | Giang | Tú Huyên | — | Chưa chốt | In progress |
+| INV-01 | Review yêu cầu/hiện trạng; đề xuất ERD, stock movement và API contract | Tú Huyên | Giang | G0 draft đã có; chốt thiết kế sau quyết định INV-00 | Chưa chốt | Todo |
+| INV-02 | MF-01 nhận hàng | Tú Huyên | Giang | INV-01 | Chưa chốt | Todo |
 | INV-03 | MF-02 đặt giữ và xuất | Huyền Anh | Giang | INV-01, INV-02 | Chưa chốt | Todo |
 | INV-04 | MF-03 chuyển kho/vị trí | Hà | Giang | INV-01 | Chưa chốt | Todo |
-| INV-05 | MF-04 kiểm kê và điều chỉnh | Giang | Tú Huyền | INV-01, INV-02 | Chưa chốt | Todo |
+| INV-05 | MF-04 kiểm kê và điều chỉnh | Giang | Tú Huyên | INV-01, INV-02 | Chưa chốt | Todo |
 | INV-06 | MF-05 truy vết lô/serial và hàng trả | Hà | Giang | INV-02, INV-03, INV-04 | Chưa chốt | Todo |
-| INV-07 | G1: xác minh dữ liệu/quyền và khóa AI protocol | Tú Huyền; Huyền Anh/Hà phối hợp | Giang | INV-00 | Chưa chốt | Todo |
+| INV-07 | G1: xác minh dữ liệu/quyền và khóa AI protocol | Tú Huyên; Huyền Anh/Hà phối hợp | Giang | INV-00 | Chưa chốt | Todo |
 | INV-08 | AI-01 dự báo nhu cầu | Huyền Anh | Giang | INV-07 đạt | Chưa chốt | Todo |
 | INV-09 | AI-02 phát hiện bất thường | Hà | Giang | INV-07 đạt | Chưa chốt | Todo |
 | INV-10 | G3: tích hợp, kiểm thử end-to-end và vận hành nội bộ | Cả nhóm; Giang điều phối | Giang | INV-02..INV-09 | Chưa chốt | Todo |
@@ -45,7 +45,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 ### INV-00 — G0 và hồ sơ custom
 
-**Owner:** Giang · **Reviewer:** Tú Huyền
+**Owner:** Giang · **Reviewer:** Tú Huyên
 
 - [ ] Đối chiếu policy và acceptance criteria với yêu cầu giáo viên; ghi đúng vào `Modules/Inventory/CUSTOMIZATION.md`, không tự thêm policy.
 - [ ] Đánh dấu riêng giá trị nào thực sự chưa được quy định; không hỏi lại mục đã rõ.
@@ -53,11 +53,11 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 - [ ] Cùng nhóm kiểm tra khả năng có dữ liệu và quyền sử dụng cho hai AI; chưa train model ở bước này.
 - [ ] Ghi reviewer, deadline và mã GitHub Issue nếu ticket được tạo.
 
-**Hoàn tất khi:** hồ sơ được Tú Huyền review, không mâu thuẫn với yêu cầu giáo viên và các câu hỏi G0 chưa rõ được ghi cụ thể để xin xác nhận.
+**Hoàn tất khi:** hồ sơ được Tú Huyên review, không mâu thuẫn với yêu cầu giáo viên và các câu hỏi G0 chưa rõ được ghi cụ thể để xin xác nhận.
 
 ### INV-01 — Review yêu cầu, ERD, stock movement và API contract
 
-**Owner:** Tú Huyền · **Reviewer:** Giang
+**Owner:** Tú Huyên · **Reviewer:** Giang
 
 **Phiếu giao việc chi tiết:** [INVENTORY_TU_HUYEN_INV01_VI.md](./INVENTORY_TU_HUYEN_INV01_VI.md)
 
@@ -65,10 +65,10 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 #### Bước 1 — Chuẩn bị đúng fork, branch và danh tính
 
-1. Fork repository **nhóm** `GiangNguyenTruong0223/Nhom7_LapTrinhWeb` vào tài khoản GitHub của Tú Huyền; không fork repo giáo viên để làm nhánh nộp bài.
+1. Fork repository **nhóm** `GiangNguyenTruong0223/Nhom7_LapTrinhWeb` vào tài khoản GitHub của Tú Huyên; không fork repo giáo viên để làm nhánh nộp bài.
 2. Clone fork cá nhân của mình. Đặt `origin` là fork cá nhân và thêm repo nhóm làm `upstream`; `upstream` của repo giáo viên chỉ để đọc.
 3. Tạo branch tài liệu riêng `docs/inventory-inv-01`, dựa trên `upstream/main`. Không làm trên branch tài liệu của Giang hoặc branch dùng chung. Khi chuyển sang code MF-01 sau khi được duyệt, tạo branch mới `feat/inventory-whs-mf-01`, cũng dựa trên `upstream/main`.
-4. Trước commit, kiểm tra `git remote -v`, `git config --get user.name` và `git config --get user.email`. Dùng tài khoản và danh tính Git thật của Tú Huyền; không dùng credential của Giang, không để người khác commit thay Tú Huyền.
+4. Trước commit, kiểm tra `git remote -v`, `git config --get user.name` và `git config --get user.email`. Dùng tài khoản và danh tính Git thật của Tú Huyên; không dùng credential của Giang, không để người khác commit thay Tú Huyên.
 
 #### Bước 2 — Đọc đúng nguồn trước khi thiết kế
 
@@ -117,9 +117,9 @@ Gửi Giang các câu hỏi ảnh hưởng thiết kế: phạm vi serial unique
 #### Bước 7 — Nộp kết quả theo quy trình giáo viên
 
 1. Commit các thay đổi của mình trên branch cá nhân, với danh tính Git cá nhân.
-2. Mở PR từ fork của Tú Huyền vào `main` của repo nhóm.
+2. Mở PR từ fork của Tú Huyên vào `main` của repo nhóm.
 3. PR ghi WHS-FR-01/MF-01/RQ-CORE-01/AC-01, nguồn tham khảo, file thay đổi, test matrix/kết quả và các policy còn pending.
-4. Giang review; Tú Huyền xử lý comment trên branch của mình. Chỉ Giang merge/tích hợp.
+4. Giang review; Tú Huyên xử lý comment trên branch của mình. Chỉ Giang merge/tích hợp.
 
 **Chưa làm ở INV-01:** không tạo migration, không sửa số dư, không code luồng nhận hàng thật, không huấn luyện AI và không tự chốt policy còn mở. Sau khi Giang duyệt G0 cùng schema/API, INV-02 mới là phần bắt đầu code MF-01.
 
@@ -130,11 +130,11 @@ Gửi Giang các câu hỏi ảnh hưởng thiết kế: phạm vi serial unique
 - [ ] Mô tả API/event contract với Purchase, Sales/POS/Ecommerce và Manufacturing.
 - [ ] Gửi sơ đồ và contract cho cả nhóm review trước khi triển khai migration.
 
-**Hoàn tất khi:** PR của Tú Huyền có nội dung custom/đề xuất ERD/API/test matrix được Giang review; mọi nội dung truy vết đúng WHS-FR-01/MF-01/RQ-CORE-01/AC-01 và nguồn; câu hỏi chưa rõ được ghi thành G0, không bị tự giả định. Migration/MF-01 chỉ bắt đầu sau khi G0/schema được duyệt.
+**Hoàn tất khi:** PR của Tú Huyên có nội dung custom/đề xuất ERD/API/test matrix được Giang review; mọi nội dung truy vết đúng WHS-FR-01/MF-01/RQ-CORE-01/AC-01 và nguồn; câu hỏi chưa rõ được ghi thành G0, không bị tự giả định. Migration/MF-01 chỉ bắt đầu sau khi G0/schema được duyệt.
 
 ### INV-02 — WHS-MF-01 nhận hàng
 
-**Owner:** Tú Huyền · **Reviewer:** Giang
+**Owner:** Tú Huyên · **Reviewer:** Giang
 
 - [ ] Thực hiện receipt theo nguồn nhập hợp lệ, số lượng được chấp nhận, kho/vị trí và lot/serial khi áp dụng.
 - [ ] Tạo movement trong transaction; không sửa số dư trực tiếp.
@@ -169,7 +169,7 @@ Gửi Giang các câu hỏi ảnh hưởng thiết kế: phạm vi serial unique
 
 ### INV-05 — WHS-MF-04 kiểm kê và điều chỉnh
 
-**Owner:** Giang · **Reviewer:** Tú Huyền
+**Owner:** Giang · **Reviewer:** Tú Huyên
 
 - [ ] Lưu phạm vi/cutoff/snapshot số sổ riêng với số đếm thực tế.
 - [ ] Đối soát movement phát sinh trong lúc kiểm kê; yêu cầu đếm lại và duyệt theo policy.
@@ -191,7 +191,7 @@ Gửi Giang các câu hỏi ảnh hưởng thiết kế: phạm vi serial unique
 
 ### INV-07 — G1 dữ liệu và AI protocol
 
-**Owner:** Tú Huyền · **Phối hợp:** Huyền Anh (AI-01), Hà (AI-02) · **Reviewer:** Giang
+**Owner:** Tú Huyên · **Phối hợp:** Huyền Anh (AI-01), Hà (AI-02) · **Reviewer:** Giang
 
 - [ ] Có manifest nguồn/quyền/schema/checksum/thời gian/số mẫu và exclusions.
 - [ ] Chốt hướng dẫn nhãn, cutoff/horizon, train/validation/test split và leakage audit trước khi train.

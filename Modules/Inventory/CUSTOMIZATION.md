@@ -5,7 +5,7 @@
 | Mã thay đổi | INV-G0 |
 | Module sở hữu dữ liệu | Inventory |
 | Leader/owner | Giang |
-| Reviewer thiết kế ban đầu | Tú Huyền |
+| Reviewer thiết kế ban đầu | Tú Huyên |
 | Trạng thái | Hồ sơ G0 ban đầu; các quyết định ghi “Cần xác nhận” chưa được tự chốt |
 | Yêu cầu | WHS-FR-01..07; WHS-MF-01..07; WHS-AC-01..07 |
 
@@ -85,7 +85,7 @@ Authorization phải được kiểm tra tại server và theo bản ghi. Job n�
 - Mỗi movement có nguồn và idempotency/business key; số dư phải đối soát được từ giao dịch đã xác nhận.
 - Phiếu kho có source, lines, lot/serial khi áp dụng, người thực hiện và trạng thái. Tài liệu yêu cầu mô tả nháp → chờ xử lý → hoàn tất; hủy trước khi hoàn tất; nhánh từ chối/hủy/điều chỉnh giữ lý do và liên kết bản gốc.
 - Trạng thái đã xác nhận phải kiểm tra version để tránh ghi đè đồng thời.
-- Chưa chốt tên bảng, schema chi tiết, index và endpoint. Tú Huyền cùng Giang ghi các nội dung này ở ERD/API contract trước khi tạo migration; không tự khẳng định mô hình bảng đã được duyệt.
+- Chưa chốt tên bảng, schema chi tiết, index và endpoint. Tú Huyên cùng Giang ghi các nội dung này ở ERD/API contract trước khi tạo migration; không tự khẳng định mô hình bảng đã được duyệt.
 
 ### Giao tiếp liên module
 
@@ -98,12 +98,12 @@ Các tích hợp dự kiến là Purchase → nhận hàng; Sales/POS/Ecommerce 
 | Mục cần xác nhận | Vì sao cần quyết định | Owner theo dõi | Trạng thái |
 | --- | --- | --- | --- |
 | Cho phép tồn âm hay không, và nếu có thì ai được duyệt | Yêu cầu chỉ cho phép tồn âm theo policy đã duyệt. | Giang | Chưa xác nhận |
-| Phạm vi serial uniqueness và quy tắc lot/serial | RQ yêu cầu serial duy nhất theo phạm vi đã chốt; phạm vi cụ thể chưa ghi. | Giang + Tú Huyền | Chưa xác nhận |
-| Quy đổi UoM, độ chính xác và làm tròn | Yêu cầu nói quy đổi theo cấu hình, chưa nêu conversion/rounding cụ thể. | Giang + Tú Huyền | Chưa xác nhận |
+| Phạm vi serial uniqueness và quy tắc lot/serial | RQ yêu cầu serial duy nhất theo phạm vi đã chốt; phạm vi cụ thể chưa ghi. | Giang + Tú Huyên | Chưa xác nhận |
+| Quy đổi UoM, độ chính xác và làm tròn | Yêu cầu nói quy đổi theo cấu hình, chưa nêu conversion/rounding cụ thể. | Giang + Tú Huyên | Chưa xác nhận |
 | Tolerance nhận thừa và người duyệt | Nhận thừa ngoài dung sai cần duyệt nhưng ngưỡng/role chưa nêu. | Giang | Chưa xác nhận |
 | Cutoff kiểm kê, xử lý movement trong lúc đếm, ngưỡng recount | Phải đối soát movement sau snapshot; ngưỡng cụ thể chưa nêu. | Giang | Chưa xác nhận |
 | Hủy transfer sau khi đã xuất; phân loại hàng trả | Có yêu cầu dùng phiếu hoàn chuyển và phân loại hàng trả; chi tiết policy cần xác nhận. | Giang + Hà | Chưa xác nhận |
-| Retention truy vết và dữ liệu AI/quyền sử dụng | Yêu cầu cần nguồn/quyền/retention; chưa có bằng chứng nguồn dữ liệu nhóm được quyền dùng. | Tú Huyền; Giang quyết định gate | Chưa xác nhận |
+| Retention truy vết và dữ liệu AI/quyền sử dụng | Yêu cầu cần nguồn/quyền/retention; chưa có bằng chứng nguồn dữ liệu nhóm được quyền dùng. | Tú Huyên; Giang quyết định gate | Chưa xác nhận |
 | Metric/threshold và khả năng đáp ứng với dữ liệu/hardware hiện có | Chuẩn AI nêu ngưỡng ban đầu; phải kiểm tra feasibility và khóa protocol trước train, không hạ ngưỡng sau khi mở test. | Huyền Anh (AI-01), Hà (AI-02), Giang duyệt | Chưa xác nhận |
 | Hiệu năng API “90% dưới 5 giây với 100 người dùng” | Yêu cầu ghi đây là mục tiêu tham khảo, chưa phải SLA/kết quả đo. | Giang | Chưa xác nhận |
 
@@ -138,7 +138,7 @@ Không hỏi lại các phần đã quy định như phạm vi 5+2, AC hiện c�
 ## 7. Module, route, migration và kiểm thử dự kiến
 
 - **Route hiện tại:** chỉ có redirect tới examples với auth/permission. Endpoint production và tên route chưa được thiết kế; route mới phải theo module conventions và có auth/can ở server.
-- **Schema/migration:** hiện chưa có migration nghiệp vụ trong module. Tú Huyền thiết kế schema và migration plan; migration cần upgrade/recovery và provider nạp migration theo cơ chế của dự án. Không sửa migration đã chạy chung.
+- **Schema/migration:** hiện chưa có migration nghiệp vụ trong module. Tú Huyên thiết kế schema và migration plan; migration cần upgrade/recovery và provider nạp migration theo cơ chế của dự án. Không sửa migration đã chạy chung.
 - **Service/model/UI:** chưa có production implementation. Code nghiệp vụ đặt trong Inventory, không đổi tên `training_*` thành entity thật.
 - **Tests:** ánh xạ từng test tới WHS-AC-01..07, permission/scope, retry/idempotency, concurrency, transaction failure, migration và tích hợp nguồn. AI thêm data split/leakage, baselines/ablations, model failure và local-only evidence.
 - **Queue:** dùng cho việc dài như batch/AI khi cần; có trạng thái, timeout, retry chống trùng, lỗi có thể truy vết và kiểm tra lại quyền/version.
@@ -150,7 +150,7 @@ Không hỏi lại các phần đã quy định như phạm vi 5+2, AC hiện c�
 | --- | --- |
 | Đã đối chiếu requirements/guide với `upstream/main` | Hoàn tất cho hồ sơ G0 ban đầu |
 | Phạm vi 5 nghiệp vụ + 2 AI | Đã nêu bắt buộc trong yêu cầu giáo viên |
-| Ghi policy giáo viên và hiện trạng code nhóm | Đã ghi trong file này; chờ Tú Huyền review |
+| Ghi policy giáo viên và hiện trạng code nhóm | Đã ghi trong file này; chờ Tú Huyên review |
 | Các policy nghiệp vụ còn mở ở mục 5 | Chờ Giang xin xác nhận; chưa dùng làm logic production |
 | Schema/API contract | Chưa làm; INV-01 |
 | Production Inventory và hai model AI | Chưa triển khai đầy đủ |
