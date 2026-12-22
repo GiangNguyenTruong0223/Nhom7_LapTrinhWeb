@@ -58,16 +58,67 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 **Owner:** Tú Uyên · **Reviewer:** Giang
 
-**Việc Tú Uyên có thể bắt đầu ngay (chưa code nghiệp vụ production):**
+**Mục tiêu:** trước hết tạo đề xuất schema/API và kiểm tra yêu cầu MF-01; chưa code nghiệp vụ production.
 
-1. Đọc `Modules/Inventory/REQUIREMENTS.md`, tập trung mục 3, 5–12 và WHS-MF-01/WHS-RQ-CORE-01/WHS-AC-01; đọc thêm `CUSTOMIZATION_GUIDE.md` và `AI_REQUIREMENTS_STANDARD.md`.
-2. Kiểm tra module hiện tại: `Routes/web.php`, `Examples/README.md`, `Examples/Workflow.php`, `Examples/ai_contract.json`. Ghi rõ phần nào chỉ là ví dụ và phần nào chưa có trong production.
-3. Rà soát `Modules/Inventory/CUSTOMIZATION.md`; comment/chuyển cho Giang các chỗ thiếu căn cứ hoặc policy cần hỏi, không tự chốt giá trị.
-4. Ghi đề xuất field mapping từ source receipt, ERD/state diagram, stock movement/available, idempotency key, transaction/locking, version, quyền theo kho và API/event contract vào `Modules/Inventory/CUSTOMIZATION.md` theo các mục trong mẫu của giáo viên. Đính kèm sơ đồ trong PR nếu cần; không bắt buộc tạo thêm `DESIGN.md`. Chỗ còn mở phải ghi `Cần xác nhận`, không tự đặt schema/policy cuối cùng.
-5. Lập test matrix cho MF-01: receipt hợp lệ; gửi lại cùng key; serial trùng; nhận thiếu; nhận thừa cần duyệt; sai quyền; lỗi giữa transaction.
-6. Gửi Giang danh sách câu hỏi G0 ảnh hưởng schema/MF-01, tối thiểu phạm vi serial uniqueness, UoM/rounding, tolerance nhận thừa và role duyệt. Giang xin quyết định từ chủ nghiệp vụ/giáo viên.
+#### Bước 1 — Chuẩn bị đúng fork, branch và danh tính
 
-**Chưa làm ở task này:** chưa tạo migration, chưa sửa số dư, chưa code luồng nhận hàng thật và chưa tự chọn câu trả lời cho policy còn mở. Tú Uyên làm trên fork/feature branch riêng, xác nhận `git user.name`/`git user.email` là danh tính của mình, commit bằng GitHub account của mình và gửi PR để Giang review; không ai commit thay Uyên. Chỉ bắt đầu migration/MF-01 sau khi G0 và schema/API được duyệt.
+1. Fork repository **nhóm** `GiangNguyenTruong0223/Nhom7_LapTrinhWeb` vào tài khoản GitHub của Tú Uyên; không fork repo giáo viên để làm nhánh nộp bài.
+2. Clone fork cá nhân của mình. Đặt `origin` là fork cá nhân và thêm repo nhóm làm `upstream`; `upstream` của repo giáo viên chỉ để đọc.
+3. Tạo branch riêng, ví dụ `feat/inventory-inv01-tu-uyen`, dựa trên nhánh tích hợp mà Giang chỉ định. Không làm trên branch tài liệu của Giang hoặc branch dùng chung.
+4. Trước commit, kiểm tra `git remote -v`, `git config --get user.name` và `git config --get user.email`. Dùng tài khoản và danh tính Git thật của Uyên; không dùng credential của Giang, không để người khác commit thay Uyên.
+
+#### Bước 2 — Đọc đúng nguồn trước khi thiết kế
+
+1. Đọc `CUSTOMIZATION_GUIDE.md`, file kiến trúc ERP.Core, yêu cầu chung `REQUIREMENTS.md`, `Modules/Inventory/REQUIREMENTS.md`, `AI_REQUIREMENTS_STANDARD.md` và `REFERENCE_SOURCES.md`.
+2. Đọc kỹ `WHS-FR-01`, `WHS-MF-01`, `WHS-RQ-CORE-01`, `WHS-AC-01` và yêu cầu về quyền, dữ liệu, version, transaction/idempotency.
+3. Dùng Odoo 18 “One-step receipt and delivery” làm nguồn tham khảo được dẫn trong Inventory requirement; chỉ ghi hành vi nguồn thực sự chứng minh, không suy ra policy doanh nghiệp ngoài đề.
+
+#### Bước 3 — Kiểm tra Inventory hiện có của nhóm
+
+Đọc các file sau và ghi trong PR phần nào là ví dụ, phần nào còn thiếu:
+
+- `Modules/Inventory/Routes/web.php`
+- `Modules/Inventory/Examples/README.md`
+- `Modules/Inventory/Examples/Workflow.php`
+- `Modules/Inventory/Examples/fixtures.json`
+- `Modules/Inventory/Examples/ai_contract.json`
+- `Modules/Inventory/Config/config.php`
+
+Hiện tại route đi vào trang examples; workflow chỉ tính snapshot khả dụng, không ghi tồn thật; AI contract chưa triển khai. Không coi các file mẫu/fixture là receipt production, stock ledger hay dataset huấn luyện.
+
+#### Bước 4 — Review hồ sơ custom và đề xuất thiết kế
+
+1. Rà `Modules/Inventory/CUSTOMIZATION.md`; kiểm tra policy đã ghi có đúng nguồn và mã yêu cầu không. Gửi Giang mọi chỗ sai/thiếu.
+2. Trong `CUSTOMIZATION.md`, ghi **đề xuất** field mapping từ source receipt: mã chứng từ nguồn/version, SKU, lượng nhận/chấp nhận/từ chối, UoM, kho/vị trí và lot/serial/hạn dùng nếu áp dụng. Đây là mapping cần review, chưa phải schema cuối.
+3. Đề xuất ERD/state flow và ranh giới transaction: receipt/source, dòng nhận, movement, liên kết lô/serial khi dùng; chống duplicate bằng request/business key; xác nhận không tạo movement trùng.
+4. Đề xuất tính available và cách biểu diễn movement/balance để không sửa số dư trực tiếp; nêu locking/atomic update và version check cho xử lý đồng thời.
+5. Ghi route/API/event contract cần cho MF-01 và nguồn Purchase. Chỉ đánh dấu pending nếu chưa có contract module nguồn; không tạo mock rồi ghi là tích hợp xong.
+6. Gắn từng phần với WHS-FR-01/MF-01/RQ-CORE-01/AC-01, nguồn tham khảo, quyền, migration/recovery và kiểm tra. Ghi `Cần xác nhận` ở điểm thiếu policy; không bắt buộc tạo thêm `DESIGN.md`.
+
+#### Bước 5 — Lập test matrix MF-01 trước khi code
+
+| Ca kiểm tra | Kết quả mong đợi cần ghi trong test matrix |
+| --- | --- |
+| Receipt hợp lệ | Chỉ lượng được chấp nhận tạo movement; có liên kết source receipt. |
+| Gửi lại cùng request/business key | Không tạo receipt hoặc movement lần hai (WHS-AC-01). |
+| Serial trùng | Bị chặn theo phạm vi uniqueness được Giang/chủ nghiệp vụ xác nhận. |
+| Nhận thiếu | Lưu lượng thực nhận/được chấp nhận; không tự điền lượng theo PO. |
+| Nhận thừa ngoài tolerance | Chờ cách xử lý/người duyệt được xác nhận; không tự cho qua. |
+| User không có quyền tại kho | Server từ chối, kể cả gọi URL trực tiếp. |
+| Lỗi giữa xác nhận và ghi movement | Transaction không để trạng thái nửa chừng hoặc số dư lệch. |
+
+#### Bước 6 — Báo câu hỏi cho Giang, chờ review
+
+Gửi Giang các câu hỏi ảnh hưởng thiết kế: phạm vi serial uniqueness; UoM/độ chính xác/làm tròn; tolerance nhận thừa và role duyệt; chính sách tồn âm; quyền tại kho. Giang là người xin xác nhận chính thức từ chủ nghiệp vụ/giáo viên và ghi quyết định vào `CUSTOMIZATION.md`.
+
+#### Bước 7 — Nộp kết quả theo quy trình giáo viên
+
+1. Commit các thay đổi của mình trên branch cá nhân, với danh tính Git cá nhân.
+2. Mở PR từ fork của Uyên vào nhánh tích hợp repo nhóm do Giang chỉ định.
+3. PR ghi WHS-FR-01/MF-01/RQ-CORE-01/AC-01, nguồn tham khảo, file thay đổi, test matrix/kết quả và các policy còn pending.
+4. Giang review; Uyên xử lý comment trên branch của Uyên. Chỉ Giang merge/tích hợp.
+
+**Chưa làm ở INV-01:** không tạo migration, không sửa số dư, không code luồng nhận hàng thật, không huấn luyện AI và không tự chốt policy còn mở. Sau khi Giang duyệt G0 cùng schema/API, INV-02 mới là phần bắt đầu code MF-01.
 
 - [ ] Thiết kế ERD và trạng thái phiếu theo yêu cầu đã duyệt.
 - [ ] Ghi cách lưu movement bất biến, tham chiếu chứng từ nguồn, business/idempotency key và chống xử lý trùng.
@@ -76,7 +127,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 - [ ] Mô tả API/event contract với Purchase, Sales/POS/Ecommerce và Manufacturing.
 - [ ] Gửi sơ đồ và contract cho cả nhóm review trước khi triển khai migration.
 
-**Hoàn tất khi:** Giang review nội dung custom, ERD/API contract và test matrix; nội dung truy vết đúng yêu cầu/nguồn và các quyết định chưa rõ được ghi thành câu hỏi G0, không bị tự giả định.
+**Hoàn tất khi:** PR của Tú Uyên có nội dung custom/đề xuất ERD/API/test matrix được Giang review; mọi nội dung truy vết đúng WHS-FR-01/MF-01/RQ-CORE-01/AC-01 và nguồn; câu hỏi chưa rõ được ghi thành G0, không bị tự giả định. Migration/MF-01 chỉ bắt đầu sau khi G0/schema được duyệt.
 
 ### INV-02 — WHS-MF-01 nhận hàng
 
