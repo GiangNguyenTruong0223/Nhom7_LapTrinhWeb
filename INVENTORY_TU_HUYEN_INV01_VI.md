@@ -1,20 +1,20 @@
-# Phiếu giao việc INV-01 — Tú Uyên
+# Phiếu giao việc INV-01 — Tú Huyền (Thành viên 2)
 
 ## Thông tin task
 
 | Trường | Nội dung |
 | --- | --- |
 | Mã task | INV-01 |
-| Người thực hiện | Tú Uyên |
+| Người thực hiện | Tú Huyền |
 | Reviewer/Leader | Giang |
 | Trạng thái | Todo |
-| Deadline | Chưa chốt — Giang và Tú Uyên thống nhất |
+| Deadline | Chưa chốt — Giang và Tú Huyền thống nhất |
 | Loại việc | Đọc yêu cầu, kiểm tra hiện trạng, đề xuất thiết kế; chưa code production |
 | Yêu cầu cần truy vết | WHS-FR-01, WHS-MF-01, WHS-RQ-CORE-01, WHS-AC-01 |
 
 ## Mục tiêu
 
-Đọc đúng yêu cầu của giáo viên, kiểm tra Inventory hiện có trong repo nhóm, rồi đề xuất thiết kế cho schema/API dùng chung và luồng nhận hàng MF-01. Giang duyệt thiết kế và các policy G0 trước khi Tú Uyên bắt đầu migration hoặc code nghiệp vụ.
+Đọc đúng yêu cầu của giáo viên, kiểm tra Inventory hiện có trong repo nhóm, rồi đề xuất thiết kế cho schema/API dùng chung và luồng nhận hàng MF-01. Giang duyệt thiết kế và các policy G0 trước khi Tú Huyền bắt đầu migration hoặc code nghiệp vụ.
 
 ## Vì sao chưa code ngay?
 
@@ -130,18 +130,18 @@ Gửi Giang danh sách câu hỏi MF-01/schema còn mở:
 - Có cho phép tồn âm không; nếu có, ai được duyệt?
 - Quyền thực hiện nhận hàng được giới hạn theo kho/vị trí thế nào?
 
-Tú Uyên không tự chọn câu trả lời. Giang xin xác nhận chính thức, ghi kết quả/người duyệt/ngày vào `CUSTOMIZATION.md`.
+Tú Huyền không tự chọn câu trả lời. Giang xin xác nhận chính thức, ghi kết quả/người duyệt/ngày vào `CUSTOMIZATION.md`.
 
 ### 7. Làm việc và gửi PR theo Git
 
-1. Fork repo nhóm `GiangNguyenTruong0223/Nhom7_LapTrinhWeb` vào tài khoản của Tú Uyên.
+1. Fork repo nhóm `GiangNguyenTruong0223/Nhom7_LapTrinhWeb` vào tài khoản của Tú Huyền.
 2. Clone fork cá nhân; `origin` là fork cá nhân, `upstream` là repo nhóm. Repo giáo viên chỉ để đọc.
 3. Tạo branch tài liệu `docs/inventory-inv-01` từ `upstream/main`.
-4. Kiểm tra `git remote -v`, `git config --get user.name` và `git config --get user.email`; dùng danh tính/tài khoản GitHub của Tú Uyên.
+4. Kiểm tra `git remote -v`, `git config --get user.name` và `git config --get user.email`; dùng danh tính/tài khoản GitHub của Tú Huyền.
 5. Chỉ sửa file thuộc task; trước commit kiểm tra `git diff` và stage đúng file.
 6. Commit, push branch cá nhân rồi mở PR vào `main` của repo nhóm.
 7. PR phải ghi mã WHS-FR-01/MF-01/RQ-CORE-01/AC-01, nguồn tham khảo, file thay đổi, test matrix/kết quả và policy còn pending.
-8. Giang review/merge; Tú Uyên sửa phản hồi trên branch của mình. Không push thẳng repo nhóm; không ai commit thay Uyên.
+8. Giang review/merge; Tú Huyền sửa phản hồi trên branch của mình. Không push thẳng repo nhóm; không ai commit thay Tú Huyền.
 
 ## Deliverables cần bàn giao
 
