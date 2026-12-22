@@ -20,7 +20,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 | ID | Việc | Owner | Reviewer | Phụ thuộc | Deadline | Trạng thái |
 | --- | --- | --- | --- | --- | --- | --- |
 | INV-00 | Chốt G0 và tạo hồ sơ `CUSTOMIZATION.md` | Giang | Tú Uyên | — | Chưa chốt | In progress |
-| INV-01 | Chốt ERD, stock movement và API contract | Tú Uyên | Giang | INV-00 | Chưa chốt | Todo |
+| INV-01 | Review yêu cầu/hiện trạng; đề xuất ERD, stock movement và API contract | Tú Uyên | Giang | G0 draft đã có; chốt thiết kế sau quyết định INV-00 | Chưa chốt | Todo |
 | INV-02 | MF-01 nhận hàng | Tú Uyên | Giang | INV-01 | Chưa chốt | Todo |
 | INV-03 | MF-02 đặt giữ và xuất | Huyền Anh | Giang | INV-01, INV-02 | Chưa chốt | Todo |
 | INV-04 | MF-03 chuyển kho/vị trí | Hà | Giang | INV-01 | Chưa chốt | Todo |
@@ -46,9 +46,20 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 **Hoàn tất khi:** hồ sơ được Tú Uyên review, không mâu thuẫn với yêu cầu giáo viên và các câu hỏi G0 chưa rõ được ghi cụ thể để xin xác nhận.
 
-### INV-01 — ERD, stock movement và API contract
+### INV-01 — Review yêu cầu, ERD, stock movement và API contract
 
 **Owner:** Tú Uyên · **Reviewer:** Giang
+
+**Việc Tú Uyên có thể bắt đầu ngay (chưa code nghiệp vụ production):**
+
+1. Đọc `Modules/Inventory/REQUIREMENTS.md`, tập trung mục 3, 5–12 và WHS-MF-01/WHS-RQ-CORE-01/WHS-AC-01; đọc thêm `CUSTOMIZATION_GUIDE.md` và `AI_REQUIREMENTS_STANDARD.md`.
+2. Kiểm tra module hiện tại: `Routes/web.php`, `Examples/README.md`, `Examples/Workflow.php`, `Examples/ai_contract.json`. Ghi rõ phần nào chỉ là ví dụ và phần nào chưa có trong production.
+3. Rà soát `Modules/Inventory/CUSTOMIZATION.md`; comment/chuyển cho Giang các chỗ thiếu căn cứ hoặc policy cần hỏi, không tự chốt giá trị.
+4. Soạn đề xuất `Modules/Inventory/DESIGN.md` gồm field mapping từ source receipt, ERD/state diagram dạng đề xuất, stock movement/available, idempotency key, transaction/locking, version, quyền theo kho và API/event contract. Chỗ còn mở phải ghi `Cần xác nhận`, không tự đặt schema/policy cuối cùng.
+5. Lập test matrix cho MF-01: receipt hợp lệ; gửi lại cùng key; serial trùng; nhận thiếu; nhận thừa cần duyệt; sai quyền; lỗi giữa transaction.
+6. Gửi Giang danh sách câu hỏi G0 ảnh hưởng schema/MF-01, tối thiểu phạm vi serial uniqueness, UoM/rounding, tolerance nhận thừa và role duyệt. Giang xin quyết định từ chủ nghiệp vụ/giáo viên.
+
+**Chưa làm ở task này:** chưa tạo migration, chưa sửa số dư, chưa code luồng nhận hàng thật và chưa tự chọn câu trả lời cho policy còn mở. Tú Uyên có thể chuẩn bị bản thiết kế để review song song; chỉ bắt đầu migration/MF-01 sau khi Giang duyệt G0 và schema/API.
 
 - [ ] Thiết kế ERD và trạng thái phiếu theo yêu cầu đã duyệt.
 - [ ] Ghi cách lưu movement bất biến, tham chiếu chứng từ nguồn, business/idempotency key và chống xử lý trùng.
@@ -57,7 +68,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 - [ ] Mô tả API/event contract với Purchase, Sales/POS/Ecommerce và Manufacturing.
 - [ ] Gửi sơ đồ và contract cho cả nhóm review trước khi triển khai migration.
 
-**Hoàn tất khi:** Giang duyệt ERD/API contract và các thành viên xác nhận hiểu phần giao tiếp liên module.
+**Hoàn tất khi:** Giang review `DESIGN.md`, ERD/API contract và test matrix; các quyết định chưa rõ được ghi thành câu hỏi G0, không bị tự giả định.
 
 ### INV-02 — WHS-MF-01 nhận hàng
 
