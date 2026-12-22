@@ -32,6 +32,14 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 | INV-10 | G3: tích hợp, kiểm thử end-to-end và vận hành nội bộ | Cả nhóm; Giang điều phối | Giang | INV-02..INV-09 | Chưa chốt | Todo |
 | INV-11 | G4: nghiệm thu, release, runbook và rollback | Giang | Cả nhóm | INV-10 đạt | Chưa chốt | Todo |
 
+## Quy trình bắt buộc theo tài liệu giáo viên
+
+1. **Trước khi code:** đọc `CUSTOMIZATION_GUIDE.md`, kiến trúc ERP.Core, yêu cầu chung, `Modules/Inventory/REQUIREMENTS.md`, chuẩn AI và nguồn tham khảo liên quan.
+2. **Khai báo trước:** ghi thay đổi vào `Modules/Inventory/CUSTOMIZATION.md` theo mẫu của giáo viên: FR/MF/AC, nguồn và giới hạn, phạm vi, route/API, roles/permissions, dữ liệu/schema/state, migration/recovery, queue/retry/idempotency, test và deploy/rollback. Không code policy chưa có căn cứ.
+3. **Làm đúng quyền Git:** mỗi thành viên commit trên fork/feature branch riêng; PR gửi vào nhánh tích hợp của repo nhóm. Không push thẳng vào repo dùng chung. `upstream` giáo viên là read-only; Giang là người duy nhất có quyền ghi/merge/tích hợp vào repo nhóm. Thành viên vẫn có thể tham gia review PR.
+4. **Bằng chứng trong PR:** ghi mã FR/MF/AC, nguồn cụ thể, phạm vi và phần chưa làm; liệt kê migration/recovery; ghi lệnh test và kết quả. Không đưa secret, `.env`, dữ liệu cá nhân/khách hàng hoặc model weights lớn lên Git.
+5. **Tích hợp:** Giang review quyền server-side, transaction, retry/idempotency, migration, test và ảnh hưởng module khác; chỉ merge sau khi có bằng chứng đạt, rồi ghi nhận release/rollback.
+
 ## Nội dung và điều kiện hoàn thành
 
 ### INV-00 — G0 và hồ sơ custom
@@ -55,11 +63,11 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 1. Đọc `Modules/Inventory/REQUIREMENTS.md`, tập trung mục 3, 5–12 và WHS-MF-01/WHS-RQ-CORE-01/WHS-AC-01; đọc thêm `CUSTOMIZATION_GUIDE.md` và `AI_REQUIREMENTS_STANDARD.md`.
 2. Kiểm tra module hiện tại: `Routes/web.php`, `Examples/README.md`, `Examples/Workflow.php`, `Examples/ai_contract.json`. Ghi rõ phần nào chỉ là ví dụ và phần nào chưa có trong production.
 3. Rà soát `Modules/Inventory/CUSTOMIZATION.md`; comment/chuyển cho Giang các chỗ thiếu căn cứ hoặc policy cần hỏi, không tự chốt giá trị.
-4. Soạn đề xuất `Modules/Inventory/DESIGN.md` gồm field mapping từ source receipt, ERD/state diagram dạng đề xuất, stock movement/available, idempotency key, transaction/locking, version, quyền theo kho và API/event contract. Chỗ còn mở phải ghi `Cần xác nhận`, không tự đặt schema/policy cuối cùng.
+4. Ghi đề xuất field mapping từ source receipt, ERD/state diagram, stock movement/available, idempotency key, transaction/locking, version, quyền theo kho và API/event contract vào `Modules/Inventory/CUSTOMIZATION.md` theo các mục trong mẫu của giáo viên. Đính kèm sơ đồ trong PR nếu cần; không bắt buộc tạo thêm `DESIGN.md`. Chỗ còn mở phải ghi `Cần xác nhận`, không tự đặt schema/policy cuối cùng.
 5. Lập test matrix cho MF-01: receipt hợp lệ; gửi lại cùng key; serial trùng; nhận thiếu; nhận thừa cần duyệt; sai quyền; lỗi giữa transaction.
 6. Gửi Giang danh sách câu hỏi G0 ảnh hưởng schema/MF-01, tối thiểu phạm vi serial uniqueness, UoM/rounding, tolerance nhận thừa và role duyệt. Giang xin quyết định từ chủ nghiệp vụ/giáo viên.
 
-**Chưa làm ở task này:** chưa tạo migration, chưa sửa số dư, chưa code luồng nhận hàng thật và chưa tự chọn câu trả lời cho policy còn mở. Tú Uyên có thể chuẩn bị bản thiết kế để review song song; chỉ bắt đầu migration/MF-01 sau khi Giang duyệt G0 và schema/API.
+**Chưa làm ở task này:** chưa tạo migration, chưa sửa số dư, chưa code luồng nhận hàng thật và chưa tự chọn câu trả lời cho policy còn mở. Tú Uyên làm trên fork/feature branch riêng và gửi PR để Giang review; chỉ bắt đầu migration/MF-01 sau khi G0 và schema/API được duyệt.
 
 - [ ] Thiết kế ERD và trạng thái phiếu theo yêu cầu đã duyệt.
 - [ ] Ghi cách lưu movement bất biến, tham chiếu chứng từ nguồn, business/idempotency key và chống xử lý trùng.
@@ -68,7 +76,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 - [ ] Mô tả API/event contract với Purchase, Sales/POS/Ecommerce và Manufacturing.
 - [ ] Gửi sơ đồ và contract cho cả nhóm review trước khi triển khai migration.
 
-**Hoàn tất khi:** Giang review `DESIGN.md`, ERD/API contract và test matrix; các quyết định chưa rõ được ghi thành câu hỏi G0, không bị tự giả định.
+**Hoàn tất khi:** Giang review nội dung custom, ERD/API contract và test matrix; nội dung truy vết đúng yêu cầu/nguồn và các quyết định chưa rõ được ghi thành câu hỏi G0, không bị tự giả định.
 
 ### INV-02 — WHS-MF-01 nhận hàng
 
