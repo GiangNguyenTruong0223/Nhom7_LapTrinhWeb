@@ -37,8 +37,9 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 1. **Trước khi code:** đọc `CUSTOMIZATION_GUIDE.md`, kiến trúc ERP.Core, yêu cầu chung, `Modules/Inventory/REQUIREMENTS.md`, chuẩn AI và nguồn tham khảo liên quan.
 2. **Khai báo trước:** ghi thay đổi vào `Modules/Inventory/CUSTOMIZATION.md` theo mẫu của giáo viên: FR/MF/AC, nguồn và giới hạn, phạm vi, route/API, roles/permissions, dữ liệu/schema/state, migration/recovery, queue/retry/idempotency, test và deploy/rollback. Không code policy chưa có căn cứ.
 3. **Làm đúng quyền và danh tính Git:** mỗi thành viên fork repo nhóm; trong clone của thành viên, `origin` là fork cá nhân và `upstream` là repo nhóm (nhánh tích hợp do Giang chỉ định). Repo giáo viên chỉ để đọc, có thể thêm remote riêng nếu cần. Mỗi người dùng GitHub account và `user.name`/`user.email` của chính mình; kiểm tra author trước commit, không commit thay/giả danh người khác. PR gửi từ fork cá nhân về repo nhóm; không push thẳng vào repo dùng chung. Giang là người duy nhất có quyền ghi/merge/tích hợp vào repo nhóm. Thành viên vẫn có thể tham gia review PR.
-4. **Bằng chứng trong PR:** ghi mã FR/MF/AC, nguồn cụ thể, phạm vi và phần chưa làm; liệt kê migration/recovery; ghi lệnh test và kết quả. Không đưa secret, `.env`, dữ liệu cá nhân/khách hàng hoặc model weights lớn lên Git.
-5. **Tích hợp:** Giang review quyền server-side, transaction, retry/idempotency, migration, test và ảnh hưởng module khác; chỉ merge sau khi có bằng chứng đạt, rồi ghi nhận release/rollback.
+4. **Quy ước branch:** dùng `<type>/<module>-<requirement-or-task-id>` viết thường, ngăn cách bằng dấu `-`; không thêm tên người nếu không có xung đột. Tài liệu INV-01 dùng `docs/inventory-inv-01`; nhánh code MF-01 sau khi được duyệt dùng `feat/inventory-whs-mf-01`. Git author/PR account mới là nơi ghi người thực hiện.
+5. **Bằng chứng trong PR:** ghi mã FR/MF/AC, nguồn cụ thể, phạm vi và phần chưa làm; liệt kê migration/recovery; ghi lệnh test và kết quả. Không đưa secret, `.env`, dữ liệu cá nhân/khách hàng hoặc model weights lớn lên Git.
+6. **Tích hợp:** Giang review quyền server-side, transaction, retry/idempotency, migration, test và ảnh hưởng module khác; chỉ merge sau khi có bằng chứng đạt, rồi ghi nhận release/rollback.
 
 ## Nội dung và điều kiện hoàn thành
 
@@ -64,7 +65,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 1. Fork repository **nhóm** `GiangNguyenTruong0223/Nhom7_LapTrinhWeb` vào tài khoản GitHub của Tú Uyên; không fork repo giáo viên để làm nhánh nộp bài.
 2. Clone fork cá nhân của mình. Đặt `origin` là fork cá nhân và thêm repo nhóm làm `upstream`; `upstream` của repo giáo viên chỉ để đọc.
-3. Tạo branch riêng, ví dụ `feat/inventory-inv01-tu-uyen`, dựa trên nhánh tích hợp mà Giang chỉ định. Không làm trên branch tài liệu của Giang hoặc branch dùng chung.
+3. Tạo branch tài liệu riêng `docs/inventory-inv-01`, dựa trên nhánh tích hợp mà Giang chỉ định. Không làm trên branch tài liệu của Giang hoặc branch dùng chung. Khi chuyển sang code MF-01 sau khi được duyệt, tạo branch mới `feat/inventory-whs-mf-01`.
 4. Trước commit, kiểm tra `git remote -v`, `git config --get user.name` và `git config --get user.email`. Dùng tài khoản và danh tính Git thật của Uyên; không dùng credential của Giang, không để người khác commit thay Uyên.
 
 #### Bước 2 — Đọc đúng nguồn trước khi thiết kế
