@@ -1,4 +1,4 @@
-# Phiếu giao việc INV-01 — Tú Huyền (Thành viên 2)
+# Phiếu giao việc INV-01 — Tú Huyên (Thành viên 2)
 
 ## Thông tin task
 
