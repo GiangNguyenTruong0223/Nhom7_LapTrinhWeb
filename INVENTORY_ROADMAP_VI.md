@@ -10,23 +10,32 @@ Tài liệu này gom yêu cầu, phân công nhóm 4 người, các bước phá
 | --- | --- | --- |
 | Chọn đề tài và xác định phạm vi 5 nghiệp vụ + 2 AI | Đã xác định theo yêu cầu giáo viên | Dùng đủ 7 flow làm mục tiêu nghiệm thu |
 | Fork, remote và nhánh Leader `docs/inventory-G0-customization` | Đã cấu hình và đẩy lên fork | Dùng nhánh riêng cho tài liệu; không cho cả nhóm code chung trên nhánh này |
-| Viết kế hoạch và phân công theo vai trò | Đã có bản chi tiết bên dưới | Điền tên thật, reviewer và hạn cho từng người |
+| Viết kế hoạch và phân công theo vai trò | Đã có bản chi tiết và tên 3 thành viên | Bổ sung tên Leader, reviewer và hạn cho từng ticket |
 | Backlog có task, owner, trạng thái, deadline | Chưa hoàn thành | Leader tạo ticket/task cho MF-01..07 và giao owner |
 | Ghi policy giáo viên vào hồ sơ custom | Chưa có bằng chứng `Modules/Inventory/CUSTOMIZATION.md` | Chép đúng policy đã ghi; không hỏi lại nội dung đã rõ |
-| Schema/API dùng chung và môi trường phát triển | Chưa hoàn thành | Leader + Thành viên 2 thống nhất ERD, stock movement, quyền, idempotency |
+| Schema/API dùng chung và môi trường phát triển | Chưa hoàn thành | Leader + Tú Uyên thống nhất ERD, stock movement, quyền, idempotency |
 | 5 nghiệp vụ Inventory production | Chưa hoàn thành | Bắt đầu MF-01 sau khi schema được thống nhất |
 | Dataset/model AI, tích hợp G3/G4 và triển khai | Chưa hoàn thành | Làm theo các bước G1–G4 bên dưới |
 
-**Việc Leader làm ngay:** (1) điền tên nhóm, (2) tạo backlog/owner, (3) tạo `Modules/Inventory/CUSTOMIZATION.md` từ policy giáo viên, (4) thống nhất schema/API với Thành viên 2, rồi giao bắt đầu MF-01. Hướng dẫn chi tiết cho từng người và từng flow nằm ở các mục dưới.
+### Danh sách nhóm và vai trò
+
+| Vai trò | Tên | Phụ trách chính |
+| --- | --- | --- |
+| Leader | Chưa được cung cấp | G0, backlog, schema/API review, MF-04, review PR, tích hợp và triển khai |
+| Thành viên 2 | **Tú Uyên** | Schema/stock movement, MF-01, hồ sơ dữ liệu AI |
+| Thành viên 3 | **Huyền Anh** | MF-02, tích hợp Sales/POS/Ecommerce, AI-01 |
+| Thành viên 4 | **Hà** | MF-03/MF-05, tích hợp Purchase/Manufacturing, AI-02 |
+
+**Việc Leader làm ngay:** (1) bổ sung tên Leader và reviewer/hạn vào backlog, (2) tạo ticket và ghi đúng owner theo danh sách nhóm ở trên, (3) tạo `Modules/Inventory/CUSTOMIZATION.md` từ policy giáo viên, (4) thống nhất schema/API với Tú Uyên, rồi giao Tú Uyên bắt đầu MF-01. Hướng dẫn chi tiết cho từng người và từng flow nằm ở các mục dưới.
 
 ## Thứ tự thực tế: Leader làm trước, sau đó mới giao code
 
 ### A. Leader hoàn tất trước khi giao việc triển khai
 
-1. **Chốt danh sách nhóm:** điền tên thật của mình và 3 thành viên; ghi ai là owner, ai review và ngày bàn giao. Không để lại “Thành viên 2/3/4” khi tạo ticket.
+1. **Chốt danh sách nhóm:** điền tên Leader còn thiếu; tên Tú Uyên, Huyền Anh và Hà đã được ghi ở bảng trên. Bổ sung reviewer và ngày bàn giao cho từng ticket.
 2. **Tạo backlog:** tạo một ticket riêng cho MF-01 đến MF-07 và ticket cho schema, tích hợp, deploy. Mỗi ticket ghi mã yêu cầu, owner, reviewer, phụ thuộc, tiêu chí đạt, test cần chạy, hạn và trạng thái ban đầu `Todo`.
 3. **Ghi yêu cầu giáo viên:** tạo `Modules/Inventory/CUSTOMIZATION.md`; chép/mapping đúng policy và acceptance criteria từ đề giáo viên. Không hỏi lại phần đã ghi rõ; nếu đề có ô còn bỏ ngỏ thì ghi rõ là chưa quy định, không tự đặt giá trị.
-4. **Chốt hợp đồng dùng chung:** cùng Thành viên 2 xác định ERD, stock movement, cách tính available, trạng thái phiếu, idempotency key, transaction/locking, version check, permission theo kho và API giữa các luồng. Gửi bản ngắn cho cả nhóm review trước khi code.
+4. **Chốt hợp đồng dùng chung:** cùng Tú Uyên xác định ERD, stock movement, cách tính available, trạng thái phiếu, idempotency key, transaction/locking, version check, permission theo kho và API giữa các luồng. Gửi bản ngắn cho cả nhóm review trước khi code.
 5. **Chốt cách làm Git:** quyết định nhánh tích hợp của nhóm; mỗi thành viên dùng fork/feature branch riêng. Nhánh `docs/inventory-G0-customization` chỉ dành cho tài liệu, không dùng làm nhánh code chung.
 6. **Xác nhận sẵn sàng:** cả 4 người chạy được dự án dev; từng người biết task, file/module mình sở hữu, test cần đạt và nơi tạo PR.
 
@@ -43,11 +52,11 @@ Chỉ bắt đầu code nghiệp vụ khi đã có đủ:
 
 ### C. Sau đó giao thành viên theo thứ tự phụ thuộc
 
-1. **Thành viên 2 bắt đầu trước:** làm stock movement/schema nền và MF-01 nhận hàng. Gửi ERD/migration/API draft cho Leader review; sau khi thống nhất mới hoàn thiện service, giao diện và test.
-2. **Thành viên 3:** chuẩn bị test/sequence MF-02 trong lúc chờ schema; bắt đầu code reserve/dispatch khi hợp đồng stock movement và API đã được duyệt.
-3. **Thành viên 4:** chuẩn bị state diagram MF-03/MF-05; bắt đầu code transfer/trace khi schema và trạng thái in-transit/lot đã được thống nhất.
+1. **Tú Uyên (Thành viên 2) bắt đầu trước:** làm stock movement/schema nền và MF-01 nhận hàng. Gửi ERD/migration/API draft cho Leader review; sau khi thống nhất mới hoàn thiện service, giao diện và test.
+2. **Huyền Anh (Thành viên 3):** chuẩn bị test/sequence MF-02 trong lúc chờ schema; bắt đầu code reserve/dispatch khi hợp đồng stock movement và API đã được duyệt.
+3. **Hà (Thành viên 4):** chuẩn bị state diagram MF-03/MF-05; bắt đầu code transfer/trace khi schema và trạng thái in-transit/lot đã được thống nhất.
 4. **Leader:** làm MF-04 sau khi stock movement của MF-01 có thể dùng; review PR và bảo đảm snapshot/cutoff tương thích schema chung.
-5. **AI:** Thành viên 2 khảo sát nguồn và quyền dữ liệu; Thành viên 3/4 chuẩn bị protocol cho AI-01/02 song song với nghiệp vụ. Chỉ train sau khi dataset/split qua G1; tích hợp sau khi model qua G2.
+5. **AI:** Tú Uyên khảo sát nguồn và quyền dữ liệu; Huyền Anh/Hà chuẩn bị protocol cho AI-01/02 song song với nghiệp vụ. Chỉ train sau khi dataset/split qua G1; tích hợp sau khi model qua G2.
 
 ### D. Cách Leader nhận việc và chuyển trạng thái
 
@@ -265,20 +274,20 @@ Trạng thái request phải truy vết được: `requested → queued → runn
 
 ## 4. Phân công nhóm 4 người
 
-Thay “Thành viên 2/3/4” bằng tên thật. Chủ nhiệm là đầu mối, các thay đổi dùng chung phải được trao đổi và review.
+Tên thành viên đã được điền theo thông tin Leader cung cấp. Bổ sung tên Leader, reviewer và hạn cụ thể vào backlog; các thay đổi dùng chung phải được trao đổi và review.
 
 | Người | Phần phụ trách | Bàn giao |
 | --- | --- | --- |
 | **Leader (bạn)** | Làm việc với giảng viên và chốt G0; quản lý backlog; duyệt kiến trúc/schema/API; phụ trách MF-04; review PR; điều phối tích hợp liên module, kiểm thử G3/G4, demo và deploy. | Phạm vi/policy được duyệt; `Modules/Inventory/CUSTOMIZATION.md`; MF-04; checklist review; test report, release/runbook. |
-| **Thành viên 2** | Thiết kế stock ledger/schema chung với Leader; MF-01 nhận hàng; chuẩn bị data manifest, quyền nguồn và data-quality/leakage checks cho AI. | Migration/model/service nhận hàng, unique/idempotency, serial validation, test MF-01 và hồ sơ dữ liệu. |
-| **Thành viên 3** | MF-02 đặt giữ/xuất; tích hợp hợp đồng Sales/POS/Ecommerce; đầu mối AI-01 forecast sau khi G0/G1 duyệt. | Reservation/dispatch có concurrency protection, test oversell, API contract, pipeline/checkpoint/report forecast. |
-| **Thành viên 4** | MF-03 chuyển kho; MF-05 lot/serial/hàng trả; tích hợp Purchase/Manufacturing; đầu mối AI-02 anomaly sau khi G0/G1 duyệt. | Transfer/in-transit, trace/return/quarantine, integration tests, pipeline/checkpoint/report anomaly. |
+| **Tú Uyên (Thành viên 2)** | Thiết kế stock ledger/schema chung với Leader; MF-01 nhận hàng; chuẩn bị data manifest, quyền nguồn và data-quality/leakage checks cho AI. | Migration/model/service nhận hàng, unique/idempotency, serial validation, test MF-01 và hồ sơ dữ liệu. |
+| **Huyền Anh (Thành viên 3)** | MF-02 đặt giữ/xuất; tích hợp hợp đồng Sales/POS/Ecommerce; đầu mối AI-01 forecast sau khi G0/G1 duyệt. | Reservation/dispatch có concurrency protection, test oversell, API contract, pipeline/checkpoint/report forecast. |
+| **Hà (Thành viên 4)** | MF-03 chuyển kho; MF-05 lot/serial/hàng trả; tích hợp Purchase/Manufacturing; đầu mối AI-02 anomaly sau khi G0/G1 duyệt. | Transfer/in-transit, trace/return/quarantine, integration tests, pipeline/checkpoint/report anomaly. |
 
-**Nguyên tắc làm nhóm:** AI-01/02 là phần lớn; Thành viên 2 phụ trách chất lượng/nguồn dữ liệu, Leader review protocol và kết quả, chủ model chịu trách nhiệm train/eval. Nếu kỹ năng hoặc thời gian không cân bằng, Leader đổi người nhưng phải giữ một owner rõ ràng cho từng yêu cầu.
+**Nguyên tắc làm nhóm:** AI-01/02 là phần lớn; Tú Uyên phụ trách chất lượng/nguồn dữ liệu, Leader review protocol và kết quả, chủ model chịu trách nhiệm train/eval. Nếu kỹ năng hoặc thời gian không cân bằng, Leader đổi người nhưng phải giữ một owner rõ ràng cho từng yêu cầu.
 
 ### 4.1. Phiếu công việc chi tiết cho từng người
 
-Các tên bên dưới là vai trò. Leader điền tên thật, ngày bắt đầu/ngày bàn giao và reviewer vào backlog trước khi giao việc. Mỗi người chỉ nhận một owner chính cho đầu việc; thay đổi schema/API dùng chung phải được Leader review trước.
+Tên Tú Uyên, Huyền Anh và Hà đã được điền ở danh sách nhóm. Leader bổ sung tên mình, ngày bắt đầu/ngày bàn giao và reviewer vào backlog trước khi giao việc. Mỗi người chỉ nhận một owner chính cho đầu việc; thay đổi schema/API dùng chung phải được Leader review trước.
 
 #### Leader — điều phối, G0, MF-04 và tích hợp
 
@@ -287,7 +296,7 @@ Các tên bên dưới là vai trò. Leader điền tên thật, ngày bắt đ�
 1. Tạo danh sách 4 người và ghi kỹ năng/thời gian có thể dành cho dự án.
 2. Xin quyết định G0 cho các policy được liệt kê ở Bước 2; ghi câu trả lời, người duyệt, ngày duyệt và mã MF bị ảnh hưởng.
 3. Tạo `Modules/Inventory/CUSTOMIZATION.md`; ghi FR/MF/AC, nguồn và giới hạn, roles/permissions, route/API, schema/index/state, transaction, job/retry/idempotency, migration/recovery, tests và deploy/rollback.
-4. Chốt ERD/state diagram/API contract dùng chung với Thành viên 2; chốt cách reservation/stock movement và in-transit trước khi các thành viên code.
+4. Chốt ERD/state diagram/API contract dùng chung với Tú Uyên; chốt cách reservation/stock movement và in-transit trước khi các thành viên code.
 5. Tạo ticket riêng cho từng MF/AI; điền tên owner, reviewer, dependency, acceptance tests, trạng thái và hạn.
 
 **Khi triển khai MF-04**
@@ -305,7 +314,7 @@ Các tên bên dưới là vai trò. Leader điền tên thật, ngày bắt đ�
 - Chỉ merge sau khi test liên quan chạy đạt; giữ branch tích hợp sạch và cập nhật backlog.
 - Chạy test liên module, review rollback/backup, tổ chức demo; Leader là người duy nhất tích hợp lên repo gốc theo quy định.
 
-#### Thành viên 2 — stock movement, MF-01 và hồ sơ dữ liệu AI
+#### Tú Uyên (Thành viên 2) — stock movement, MF-01 và hồ sơ dữ liệu AI
 
 **Trước G0 (chưa code policy-dependent):**
 
@@ -325,14 +334,14 @@ Các tên bên dưới là vai trò. Leader điền tên thật, ngày bắt đ�
 
 **Bàn giao:** migration, model/service/controller/view, API contract, tests, hướng dẫn chạy migration và bảng nguồn/nhãn AI có quyền. Không đưa dữ liệu riêng/PII hoặc model weights vào Git.
 
-#### Thành viên 3 — MF-02, Sales/POS/Ecommerce và AI-01
+#### Huyền Anh (Thành viên 3) — MF-02, Sales/POS/Ecommerce và AI-01
 
 **Trước G0:**
 
 1. Đọc MF-02/RQ-CORE-02 và hợp đồng yêu cầu từ Sales/POS/Ecommerce.
 2. Vẽ sequence riêng cho reserve và dispatch; lập test tranh chấp hai đơn cùng yêu cầu 5 sản phẩm cuối.
 3. Ghi rõ trường nào lấy từ order nguồn, cách trả partial quantity và release reservation; các policy chưa rõ phải xin quyết định.
-4. Cùng Thành viên 2 đánh giá khả năng lấy sales/consumption, stockout, promotion và returns theo SKU-kho-tuần.
+4. Cùng Tú Uyên đánh giá khả năng lấy sales/consumption, stockout, promotion và returns theo SKU-kho-tuần.
 
 **Sau khi G0/schema được duyệt — MF-02:**
 
@@ -352,7 +361,7 @@ Các tên bên dưới là vai trò. Leader điền tên thật, ngày bắt đ�
 
 **Bàn giao:** code nghiệp vụ + tests MF-02; protocol, train/eval/inference, checkpoint/artifact manifest, model card, metric/slices/CI/error analysis và test matrix AI-01.
 
-#### Thành viên 4 — MF-03, MF-05, Purchase/Manufacturing và AI-02
+#### Hà (Thành viên 4) — MF-03, MF-05, Purchase/Manufacturing và AI-02
 
 **Trước G0:**
 
@@ -438,17 +447,17 @@ Mỗi thành viên cập nhật báo cáo ngắn mỗi lần bàn giao: việc h
 
 Không đổi tên bảng `training_*` để giả thành production. Mỗi flow thực hiện: migration/model → Form Request/validation → service/transaction → controller/route có auth/permission → UI → audit/job nếu cần → tests → PR.
 
-1. **MF-01 nhận hàng — Thành viên 2.** Source receipt hợp lệ; lượng nhận; lot/serial/UoM/location; nhận trùng không tăng hai lần; serial trùng bị chặn; hàng thừa ngoài dung sai cần duyệt.
-2. **MF-02 giữ/xuất — Thành viên 3.** Tính available từ server; reserve và dispatch riêng; bảo vệ oversell khi hai request cùng tới; partial fulfillment và release phần giữ còn lại; xuất trùng không trừ thêm.
-3. **MF-03 chuyển kho — Thành viên 4.** Hai kho và quyền tương ứng; source → in-transit → destination; ghi lượng nhận thực/chênh lệch; tổng sở hữu không tăng/giảm do chuyển nội bộ.
+1. **MF-01 nhận hàng — Tú Uyên.** Source receipt hợp lệ; lượng nhận; lot/serial/UoM/location; nhận trùng không tăng hai lần; serial trùng bị chặn; hàng thừa ngoài dung sai cần duyệt.
+2. **MF-02 giữ/xuất — Huyền Anh.** Tính available từ server; reserve và dispatch riêng; bảo vệ oversell khi hai request cùng tới; partial fulfillment và release phần giữ còn lại; xuất trùng không trừ thêm.
+3. **MF-03 chuyển kho — Hà.** Hai kho và quyền tương ứng; source → in-transit → destination; ghi lượng nhận thực/chênh lệch; tổng sở hữu không tăng/giảm do chuyển nội bộ.
 4. **MF-04 kiểm kê — Leader.** Snapshot/cutoff; count; movement phát sinh sau snapshot; recount; duyệt lượng/lý do; tạo adjustment movement; không update balance trực tiếp.
-5. **MF-05 truy vết/trả hàng — Thành viên 4.** Truy từ serial/lot đến receipt, transfer, shipment và return; phân loại tái nhập/cách ly/loại bỏ; hàng lỗi/hết hạn không vào available.
+5. **MF-05 truy vết/trả hàng — Hà.** Truy từ serial/lot đến receipt, transfer, shipment và return; phân loại tái nhập/cách ly/loại bỏ; hàng lỗi/hết hạn không vào available.
 
 **Điều kiện hoàn tất mỗi flow:** AC tương ứng đạt bằng test thật; quyền/record scope đúng; retry không trùng; giao dịch lỗi không để số dư nửa chừng; audit đủ; số dư tái lập từ movement.
 
 ### Bước 5 — G1: Chuẩn bị AI dataset, có thể song song với nghiệp vụ sau G0
 
-1. Thành viên 2 lập manifest nguồn/quyền/schema/checksum/thời gian/số mẫu và cleaning exclusions.
+1. Tú Uyên lập manifest nguồn/quyền/schema/checksum/thời gian/số mẫu và cleaning exclusions.
 2. Owner AI viết labeling guide: positive/negative/unknown, cutoff/horizon, quy trình adjudication; nhãn không lấy từ output model.
 3. Chia train/validation/test trước augmentation; thời gian forecast/anomaly phải dùng rolling-origin/time split và giữ test cuối riêng; các nhóm cùng SKU-kho/source không rò giữa split trái với protocol.
 4. Ghi split IDs/hash, phân bố, missingness, leakage audit, metric/slices và dữ liệu khó.
@@ -458,7 +467,7 @@ Không đổi tên bảng `training_*` để giả thành production. Mỗi flow
 
 ### Bước 6 — G2: Huấn luyện/đánh giá AI
 
-**AI-01 Forecast, Thành viên 3**
+**AI-01 Forecast, Huyền Anh**
 
 1. Xây pipeline từ snapshot doanh số/tiêu thụ, stockout, promotion và returns tại cutoff.
 2. Train global forecaster cho intermittent demand/quantile; ghi loss, feature, config, seed, library, checkpoint và checksum.
@@ -466,7 +475,7 @@ Không đổi tên bảng `training_*` để giả thành production. Mỗi flow
 4. Làm ít nhất hai ablation; đánh giá WAPE/MASE, pinball, interval coverage, ba rolling folds, slow/fast/new series và hard cases.
 5. Đạt ngưỡng đã chốt ở G0; output 4/8/12 tuần, p10/p50/p90, censor flag; abstain khi thiếu căn cứ.
 
-**AI-02 Anomaly, Thành viên 4**
+**AI-02 Anomaly, Hà**
 
 1. Tạo chuỗi nhập/xuất/điều chỉnh theo SKU-kho-ngày; nhãn là bất thường được kiểm kho xác minh, không phải danh tính người thao tác.
 2. Train temporal reconstruction/density hoặc supervised model; threshold chỉ chọn trên validation.
@@ -503,15 +512,15 @@ Không đổi tên bảng `training_*` để giả thành production. Mỗi flow
 | Mã | Owner | Phụ thuộc | Test/chứng cứ tối thiểu |
 | --- | --- | --- | --- |
 | G0 + backlog + CUSTOMIZATION | Leader | Không | Xác nhận phạm vi/policy/data/metric và danh sách AC |
-| Schema/stock movement | Thành viên 2 + Leader review | G0 | Migration, unique/idempotency, audit, balance reconciliation |
-| MF-01 receipt | Thành viên 2 | Schema/source Purchase | Duplicate receipt, duplicate serial, excess receipt |
-| MF-02 reservation/dispatch | Thành viên 3 | Schema + balance từ MF-01 | Hai đơn tranh 5 món cuối; partial; duplicate dispatch |
-| MF-03 transfer | Thành viên 4 | Schema + permission hai kho | In-transit; receive short; cancel-after-ship reconciliation |
+| Schema/stock movement | Tú Uyên + Leader review | G0 | Migration, unique/idempotency, audit, balance reconciliation |
+| MF-01 receipt | Tú Uyên | Schema/source Purchase | Duplicate receipt, duplicate serial, excess receipt |
+| MF-02 reservation/dispatch | Huyền Anh | Schema + balance từ MF-01 | Hai đơn tranh 5 món cuối; partial; duplicate dispatch |
+| MF-03 transfer | Hà | Schema + permission hai kho | In-transit; receive short; cancel-after-ship reconciliation |
 | MF-04 count/adjustment | Leader | Stock movement + snapshot | Movement sau snapshot; recount; approve/deny |
-| MF-05 lot/serial/returns | Thành viên 4 | MF-01/02/03 | Trace receipt→shipment→return; quarantine not available |
-| AI dataset/manifests | Thành viên 2; AI owners phối hợp | G0 + có quyền data | Manifest, labels, splits, hashes, leakage audit |
-| AI-01 | Thành viên 3; Leader review | G1 | Checkpoint, baselines, ablations, report, 30 integration tests |
-| AI-02 | Thành viên 4; Leader review | G1 | Checkpoint, baselines, ablations, report, 30 integration tests |
+| MF-05 lot/serial/returns | Hà | MF-01/02/03 | Trace receipt→shipment→return; quarantine not available |
+| AI dataset/manifests | Tú Uyên; AI owners phối hợp | G0 + có quyền data | Manifest, labels, splits, hashes, leakage audit |
+| AI-01 | Huyền Anh; Leader review | G1 | Checkpoint, baselines, ablations, report, 30 integration tests |
+| AI-02 | Hà; Leader review | G1 | Checkpoint, baselines, ablations, report, 30 integration tests |
 | G3/G4, release | Leader; cả nhóm sửa lỗi | MF + AI gates | E2E matrix, clean-checkout run, rollback, demo/runbook |
 
 ## 7. Kiểm thử nghiệm thu chi tiết
@@ -585,4 +594,4 @@ Kiểm thử đang có của `tests/Training/verify.php` và `tests/Training/liv
 | G0/CUSTOMIZATION và đánh giá khả thi dữ liệu AI | Chưa có bằng chứng hồ sơ custom/đánh giá dữ liệu đã hoàn tất |
 | E2E đủ 7 flow, G3/G4 và production deploy Inventory | Chưa có bằng chứng trong báo cáo hiện có |
 
-**Trạng thái báo cáo trung thực hiện nay:** đã có yêu cầu, khung module, prototype đào tạo và nhánh tài liệu; chưa hoàn thành phân hệ Inventory production. Bước kế tiếp của Leader là điền tên thật, tạo backlog, ghi policy giáo viên vào `CUSTOMIZATION.md`, thống nhất schema/API rồi giao Thành viên 2 bắt đầu MF-01. Không hỏi lại scope/policy giáo viên đã ghi rõ; kiểm tra riêng tính khả thi và quyền dữ liệu AI trước G1.
+**Trạng thái báo cáo trung thực hiện nay:** đã có yêu cầu, khung module, prototype đào tạo và nhánh tài liệu; chưa hoàn thành phân hệ Inventory production. Tên Tú Uyên, Huyền Anh và Hà đã được ghi theo thông tin Leader cung cấp; tên Leader, backlog, hồ sơ `CUSTOMIZATION.md` và schema/API vẫn cần hoàn tất. Sau khi chốt schema/API, giao Tú Uyên bắt đầu MF-01. Không hỏi lại scope/policy giáo viên đã ghi rõ; kiểm tra riêng tính khả thi và quyền dữ liệu AI trước G1.
