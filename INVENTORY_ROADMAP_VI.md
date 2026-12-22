@@ -19,6 +19,44 @@ Tài liệu này gom yêu cầu, phân công nhóm 4 người, các bước phá
 
 **Việc Leader làm ngay:** (1) điền tên nhóm, (2) tạo backlog/owner, (3) tạo `Modules/Inventory/CUSTOMIZATION.md` từ policy giáo viên, (4) thống nhất schema/API với Thành viên 2, rồi giao bắt đầu MF-01. Hướng dẫn chi tiết cho từng người và từng flow nằm ở các mục dưới.
 
+## Thứ tự thực tế: Leader làm trước, sau đó mới giao code
+
+### A. Leader hoàn tất trước khi giao việc triển khai
+
+1. **Chốt danh sách nhóm:** điền tên thật của mình và 3 thành viên; ghi ai là owner, ai review và ngày bàn giao. Không để lại “Thành viên 2/3/4” khi tạo ticket.
+2. **Tạo backlog:** tạo một ticket riêng cho MF-01 đến MF-07 và ticket cho schema, tích hợp, deploy. Mỗi ticket ghi mã yêu cầu, owner, reviewer, phụ thuộc, tiêu chí đạt, test cần chạy, hạn và trạng thái ban đầu `Todo`.
+3. **Ghi yêu cầu giáo viên:** tạo `Modules/Inventory/CUSTOMIZATION.md`; chép/mapping đúng policy và acceptance criteria từ đề giáo viên. Không hỏi lại phần đã ghi rõ; nếu đề có ô còn bỏ ngỏ thì ghi rõ là chưa quy định, không tự đặt giá trị.
+4. **Chốt hợp đồng dùng chung:** cùng Thành viên 2 xác định ERD, stock movement, cách tính available, trạng thái phiếu, idempotency key, transaction/locking, version check, permission theo kho và API giữa các luồng. Gửi bản ngắn cho cả nhóm review trước khi code.
+5. **Chốt cách làm Git:** quyết định nhánh tích hợp của nhóm; mỗi thành viên dùng fork/feature branch riêng. Nhánh `docs/inventory-G0-customization` chỉ dành cho tài liệu, không dùng làm nhánh code chung.
+6. **Xác nhận sẵn sàng:** cả 4 người chạy được dự án dev; từng người biết task, file/module mình sở hữu, test cần đạt và nơi tạo PR.
+
+### B. Khi nào Leader được giao code?
+
+Chỉ bắt đầu code nghiệp vụ khi đã có đủ:
+
+- Tên owner/reviewer và ticket cụ thể cho task.
+- Policy giáo viên đã được ghi vào `CUSTOMIZATION.md`; các mục thực sự chưa quy định được đánh dấu riêng.
+- Schema/API dùng chung đã được cả nhóm thống nhất.
+- Môi trường dev chạy được; mỗi người có fork/branch riêng.
+
+**Nếu chưa đủ:** giao chuẩn bị thiết kế/test/data feasibility thôi, không để mỗi người tự nghĩ schema hoặc policy rồi code lệch nhau.
+
+### C. Sau đó giao thành viên theo thứ tự phụ thuộc
+
+1. **Thành viên 2 bắt đầu trước:** làm stock movement/schema nền và MF-01 nhận hàng. Gửi ERD/migration/API draft cho Leader review; sau khi thống nhất mới hoàn thiện service, giao diện và test.
+2. **Thành viên 3:** chuẩn bị test/sequence MF-02 trong lúc chờ schema; bắt đầu code reserve/dispatch khi hợp đồng stock movement và API đã được duyệt.
+3. **Thành viên 4:** chuẩn bị state diagram MF-03/MF-05; bắt đầu code transfer/trace khi schema và trạng thái in-transit/lot đã được thống nhất.
+4. **Leader:** làm MF-04 sau khi stock movement của MF-01 có thể dùng; review PR và bảo đảm snapshot/cutoff tương thích schema chung.
+5. **AI:** Thành viên 2 khảo sát nguồn và quyền dữ liệu; Thành viên 3/4 chuẩn bị protocol cho AI-01/02 song song với nghiệp vụ. Chỉ train sau khi dataset/split qua G1; tích hợp sau khi model qua G2.
+
+### D. Cách Leader nhận việc và chuyển trạng thái
+
+1. Thành viên mở PR nhỏ từ branch riêng, ghi mã WHS, việc đã làm, test command/kết quả và policy/schema liên quan.
+2. Leader so PR với acceptance criteria; review quyền, transaction, chống trùng, migration, test và ảnh hưởng module khác.
+3. PR thiếu test hoặc lệch schema: trả về owner sửa, trạng thái `In review`/`Blocked`; không merge để “làm sau”.
+4. Chỉ chuyển ticket sang `Done` sau khi PR được merge vào nhánh tích hợp và test acceptance đạt.
+5. Sau mỗi MF, Leader cập nhật backlog và báo nhóm phụ thuộc nào đã được mở để thành viên kế tiếp bắt đầu.
+
 ## 1. Đề tài và mục tiêu
 
 **Tên đề tài:** Xây dựng phân hệ Quản lý tồn kho (Inventory/WHS) cho ERP.
