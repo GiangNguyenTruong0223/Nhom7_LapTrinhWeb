@@ -59,6 +59,8 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 **Owner:** Tú Uyên · **Reviewer:** Giang
 
+**Phiếu giao việc chi tiết:** [INVENTORY_TU_UYEN_INV01_VI.md](./INVENTORY_TU_UYEN_INV01_VI.md)
+
 **Mục tiêu:** trước hết tạo đề xuất schema/API và kiểm tra yêu cầu MF-01; chưa code nghiệp vụ production.
 
 #### Bước 1 — Chuẩn bị đúng fork, branch và danh tính
