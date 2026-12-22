@@ -36,7 +36,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 1. **Trước khi code:** đọc `CUSTOMIZATION_GUIDE.md`, kiến trúc ERP.Core, yêu cầu chung, `Modules/Inventory/REQUIREMENTS.md`, chuẩn AI và nguồn tham khảo liên quan.
 2. **Khai báo trước:** ghi thay đổi vào `Modules/Inventory/CUSTOMIZATION.md` theo mẫu của giáo viên: FR/MF/AC, nguồn và giới hạn, phạm vi, route/API, roles/permissions, dữ liệu/schema/state, migration/recovery, queue/retry/idempotency, test và deploy/rollback. Không code policy chưa có căn cứ.
-3. **Làm đúng quyền Git:** mỗi thành viên commit trên fork/feature branch riêng; PR gửi vào nhánh tích hợp của repo nhóm. Không push thẳng vào repo dùng chung. `upstream` giáo viên là read-only; Giang là người duy nhất có quyền ghi/merge/tích hợp vào repo nhóm. Thành viên vẫn có thể tham gia review PR.
+3. **Làm đúng quyền và danh tính Git:** mỗi thành viên dùng fork/feature branch, GitHub account và `user.name`/`user.email` của chính mình; kiểm tra author trước commit, không commit thay/giả danh thành viên khác. PR gửi vào nhánh tích hợp của repo nhóm; không push thẳng vào repo dùng chung. `upstream` giáo viên là read-only; Giang là người duy nhất có quyền ghi/merge/tích hợp vào repo nhóm. Thành viên vẫn có thể tham gia review PR.
 4. **Bằng chứng trong PR:** ghi mã FR/MF/AC, nguồn cụ thể, phạm vi và phần chưa làm; liệt kê migration/recovery; ghi lệnh test và kết quả. Không đưa secret, `.env`, dữ liệu cá nhân/khách hàng hoặc model weights lớn lên Git.
 5. **Tích hợp:** Giang review quyền server-side, transaction, retry/idempotency, migration, test và ảnh hưởng module khác; chỉ merge sau khi có bằng chứng đạt, rồi ghi nhận release/rollback.
 
@@ -67,7 +67,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 5. Lập test matrix cho MF-01: receipt hợp lệ; gửi lại cùng key; serial trùng; nhận thiếu; nhận thừa cần duyệt; sai quyền; lỗi giữa transaction.
 6. Gửi Giang danh sách câu hỏi G0 ảnh hưởng schema/MF-01, tối thiểu phạm vi serial uniqueness, UoM/rounding, tolerance nhận thừa và role duyệt. Giang xin quyết định từ chủ nghiệp vụ/giáo viên.
 
-**Chưa làm ở task này:** chưa tạo migration, chưa sửa số dư, chưa code luồng nhận hàng thật và chưa tự chọn câu trả lời cho policy còn mở. Tú Uyên làm trên fork/feature branch riêng và gửi PR để Giang review; chỉ bắt đầu migration/MF-01 sau khi G0 và schema/API được duyệt.
+**Chưa làm ở task này:** chưa tạo migration, chưa sửa số dư, chưa code luồng nhận hàng thật và chưa tự chọn câu trả lời cho policy còn mở. Tú Uyên làm trên fork/feature branch riêng, xác nhận `git user.name`/`git user.email` là danh tính của mình, commit bằng GitHub account của mình và gửi PR để Giang review; không ai commit thay Uyên. Chỉ bắt đầu migration/MF-01 sau khi G0 và schema/API được duyệt.
 
 - [ ] Thiết kế ERD và trạng thái phiếu theo yêu cầu đã duyệt.
 - [ ] Ghi cách lưu movement bất biến, tham chiếu chứng từ nguồn, business/idempotency key và chống xử lý trùng.
