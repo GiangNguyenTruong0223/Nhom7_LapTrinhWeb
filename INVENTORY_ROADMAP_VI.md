@@ -10,9 +10,9 @@ Tài liệu này gom yêu cầu, phân công nhóm 4 người, các bước phá
 | --- | --- | --- |
 | Chọn đề tài và xác định phạm vi 5 nghiệp vụ + 2 AI | Đã xác định theo yêu cầu giáo viên | Dùng đủ 7 flow làm mục tiêu nghiệm thu |
 | Fork, remote và nhánh Leader `docs/inventory-G0-customization` | Đã cấu hình và đẩy lên fork | Dùng nhánh riêng cho tài liệu; không cho cả nhóm code chung trên nhánh này |
-| Viết kế hoạch và phân công theo vai trò | Đã có bản chi tiết và tên 3 thành viên | Bổ sung tên Leader, reviewer và hạn cho từng ticket |
-| Backlog có task, owner, trạng thái, deadline | Chưa hoàn thành | Leader tạo ticket/task cho MF-01..07 và giao owner |
-| Ghi policy giáo viên vào hồ sơ custom | Chưa có bằng chứng `Modules/Inventory/CUSTOMIZATION.md` | Chép đúng policy đã ghi; không hỏi lại nội dung đã rõ |
+| Viết kế hoạch và phân công theo vai trò | Đã có bản chi tiết và tên đủ 4 người | Chốt reviewer và hạn cho từng ticket |
+| Backlog có task, owner, trạng thái, deadline | Đã tạo backlog trong repo | Giang chốt deadline và tạo/cập nhật GitHub Issues nếu nhóm dùng Issues |
+| Ghi policy giáo viên vào hồ sơ custom | Đã ghi bản G0 ban đầu, đang chờ review | Tú Uyên review `Modules/Inventory/CUSTOMIZATION.md`; Giang xin quyết định các mục G0 còn mở |
 | Schema/API dùng chung và môi trường phát triển | Chưa hoàn thành | Leader + Tú Uyên thống nhất ERD, stock movement, quyền, idempotency |
 | 5 nghiệp vụ Inventory production | Chưa hoàn thành | Bắt đầu MF-01 sau khi schema được thống nhất |
 | Dataset/model AI, tích hợp G3/G4 và triển khai | Chưa hoàn thành | Làm theo các bước G1–G4 bên dưới |
@@ -26,15 +26,15 @@ Tài liệu này gom yêu cầu, phân công nhóm 4 người, các bước phá
 | Thành viên 3 | **Huyền Anh** | MF-02, tích hợp Sales/POS/Ecommerce, AI-01 |
 | Thành viên 4 | **Hà** | MF-03/MF-05, tích hợp Purchase/Manufacturing, AI-02 |
 
-**Việc Giang (Leader) làm ngay:** (1) bổ sung reviewer/hạn vào backlog, (2) tạo ticket và ghi đúng owner theo danh sách nhóm ở trên, (3) tạo `Modules/Inventory/CUSTOMIZATION.md` từ policy giáo viên, (4) thống nhất schema/API với Tú Uyên, rồi giao Tú Uyên bắt đầu MF-01. Hướng dẫn chi tiết cho từng người và từng flow nằm ở các mục dưới.
+**Việc Giang (Leader) làm ngay:** (1) chốt deadline và ghi ID GitHub Issue vào [backlog](./INVENTORY_BACKLOG_VI.md) nếu nhóm dùng Issues, (2) nhờ Tú Uyên review `Modules/Inventory/CUSTOMIZATION.md` và xin xác nhận các mục G0 còn mở, (3) cùng Tú Uyên thống nhất schema/API, rồi giao Tú Uyên bắt đầu MF-01. Hướng dẫn chi tiết cho từng người và từng flow nằm ở các mục dưới.
 
 ## Thứ tự thực tế: Leader làm trước, sau đó mới giao code
 
 ### A. Leader hoàn tất trước khi giao việc triển khai
 
 1. **Chốt danh sách nhóm:** tên Giang, Tú Uyên, Huyền Anh và Hà đã được ghi ở bảng trên. Bổ sung reviewer và ngày bàn giao cho từng ticket.
-2. **Tạo backlog:** tạo một ticket riêng cho MF-01 đến MF-07 và ticket cho schema, tích hợp, deploy. Mỗi ticket ghi mã yêu cầu, owner, reviewer, phụ thuộc, tiêu chí đạt, test cần chạy, hạn và trạng thái ban đầu `Todo`.
-3. **Ghi yêu cầu giáo viên:** tạo `Modules/Inventory/CUSTOMIZATION.md`; chép/mapping đúng policy và acceptance criteria từ đề giáo viên. Không hỏi lại phần đã ghi rõ; nếu đề có ô còn bỏ ngỏ thì ghi rõ là chưa quy định, không tự đặt giá trị.
+2. **Backlog:** đã tạo [INVENTORY_BACKLOG_VI.md](./INVENTORY_BACKLOG_VI.md) với owner, phụ thuộc và tiêu chí đạt. Giang chốt hạn; nếu nhóm dùng GitHub Issues thì tạo/cập nhật issue và ghi số issue vào backlog.
+3. **Ghi yêu cầu giáo viên:** bản đầu của `Modules/Inventory/CUSTOMIZATION.md` đã đối chiếu `upstream/main`; nhờ Tú Uyên review. Giang chỉ xin quyết định cho các mục được đánh dấu “Chưa xác nhận”, không hỏi lại policy đã rõ.
 4. **Chốt hợp đồng dùng chung:** cùng Tú Uyên xác định ERD, stock movement, cách tính available, trạng thái phiếu, idempotency key, transaction/locking, version check, permission theo kho và API giữa các luồng. Gửi bản ngắn cho cả nhóm review trước khi code.
 5. **Chốt cách làm Git:** quyết định nhánh tích hợp của nhóm; mỗi thành viên dùng fork/feature branch riêng. Nhánh `docs/inventory-G0-customization` chỉ dành cho tài liệu, không dùng làm nhánh code chung.
 6. **Xác nhận sẵn sàng:** cả 4 người chạy được dự án dev; từng người biết task, file/module mình sở hữu, test cần đạt và nơi tạo PR.
@@ -295,9 +295,9 @@ Tên Giang, Tú Uyên, Huyền Anh và Hà đã được điền ở danh sách 
 
 1. Tạo danh sách 4 người và ghi kỹ năng/thời gian có thể dành cho dự án.
 2. Xin quyết định G0 cho các policy được liệt kê ở Bước 2; ghi câu trả lời, người duyệt, ngày duyệt và mã MF bị ảnh hưởng.
-3. Tạo `Modules/Inventory/CUSTOMIZATION.md`; ghi FR/MF/AC, nguồn và giới hạn, roles/permissions, route/API, schema/index/state, transaction, job/retry/idempotency, migration/recovery, tests và deploy/rollback.
+3. Review bản G0 của `Modules/Inventory/CUSTOMIZATION.md` cùng Tú Uyên; xin xác nhận các mục còn mở, sau đó cập nhật quyết định, ngày và người duyệt.
 4. Chốt ERD/state diagram/API contract dùng chung với Tú Uyên; chốt cách reservation/stock movement và in-transit trước khi các thành viên code.
-5. Tạo ticket riêng cho từng MF/AI; điền tên owner, reviewer, dependency, acceptance tests, trạng thái và hạn.
+5. Hoàn thiện [backlog](./INVENTORY_BACKLOG_VI.md), chốt hạn và tạo/cập nhật GitHub Issues nếu nhóm dùng Issues; giữ owner, reviewer, dependency và acceptance tests khớp giữa hai nơi.
 
 **Khi triển khai MF-04**
 
@@ -415,15 +415,15 @@ Mỗi thành viên cập nhật báo cáo ngắn mỗi lần bàn giao: việc h
 ### Bước 1 — Chuẩn bị repository và backlog
 
 1. Leader xác nhận repo gốc, nhánh tích hợp và quyền fork.
-2. Tạo backlog đủ `WHS-FR-01..07`, `WHS-MF-01..07`, `WHS-RQ-CORE-01..05`, `WHS-AI-01/02-RQ` và `WHS-AC-01..07`.
-3. Gán owner, reviewer, dependency, test và trạng thái cho mỗi item.
+2. Dùng [backlog đã tạo](./INVENTORY_BACKLOG_VI.md), đối chiếu đủ `WHS-FR-01..07`, `WHS-MF-01..07`, `WHS-RQ-CORE-01..05`, `WHS-AI-01/02-RQ` và `WHS-AC-01..07`.
+3. Giang chốt deadline; nếu theo dõi trên GitHub Issues thì tạo/cập nhật issue và ghi ID vào backlog. Không tạo ticket trùng hoặc giao một task cho nhiều owner chính.
 4. Mỗi thành viên làm trên fork/feature branch; PR nêu mã yêu cầu, nguồn, migration, test và giới hạn. Chỉ Leader ghi/tích hợp repo gốc.
 
 **Đầu ra:** backlog có chủ sở hữu; chưa viết nghiệp vụ dựa trên policy chưa được duyệt.
 
 ### Bước 2 — G0: Ghi yêu cầu giáo viên và kiểm tra điều kiện AI
 
-1. Chép đúng 5 luồng nghiệp vụ + 2 AI, mã FR/MF/RQ/AC và các policy giáo viên đã ghi vào `Modules/Inventory/CUSTOMIZATION.md`. Không hỏi lại scope/policy đã nêu và không tự thêm quy tắc.
+1. Rà soát bản G0 đã ghi tại `Modules/Inventory/CUSTOMIZATION.md` với Tú Uyên; xác nhận 5 luồng nghiệp vụ + 2 AI, mã FR/MF/RQ/AC và policy giáo viên. Không hỏi lại scope/policy đã nêu và không tự thêm quy tắc.
 2. Với điểm mà tài liệu thực sự chưa cho giá trị (ví dụ số dung sai hoặc retention), ghi “chưa quy định”; chỉ mục đó mới cần Leader xin quyết định, không chặn các phần đã rõ.
 3. Gắn từng flow với nguồn tham khảo và ghi giới hạn: nguồn Odoo/Microsoft chứng minh hành vi được nêu, không tự chứng minh mọi policy doanh nghiệp.
 4. Kiểm tra dữ liệu AI: nguồn/quyền dùng, ai xác minh nhãn, đủ số liệu theo yêu cầu, thời gian và phần cứng; đây là đánh giá khả thi, không phải hỏi lại scope 2 AI.
@@ -591,7 +591,7 @@ Kiểm thử đang có của `tests/Training/verify.php` và `tests/Training/liv
 | Fixture và test runtime training | Đã có báo cáo ngày 15/12/2026; MySQL được kiểm tra cho phạm vi mẫu |
 | Nghiệp vụ production MF-01..MF-05 | Chưa có bằng chứng hoàn thành |
 | Dataset/train/eval/checkpoint AI-01/AI-02 | Chưa triển khai; contract hiện ghi `not_implemented` |
-| G0/CUSTOMIZATION và đánh giá khả thi dữ liệu AI | Chưa có bằng chứng hồ sơ custom/đánh giá dữ liệu đã hoàn tất |
+| G0/CUSTOMIZATION và đánh giá khả thi dữ liệu AI | Hồ sơ G0 ban đầu đã tạo, chờ review; đánh giá dữ liệu/quyền AI chưa hoàn tất |
 | E2E đủ 7 flow, G3/G4 và production deploy Inventory | Chưa có bằng chứng trong báo cáo hiện có |
 
-**Trạng thái báo cáo trung thực hiện nay:** đã có yêu cầu, khung module, prototype đào tạo và nhánh tài liệu; chưa hoàn thành phân hệ Inventory production. Tên Giang, Tú Uyên, Huyền Anh và Hà đã được ghi theo thông tin Leader cung cấp; backlog, hồ sơ `CUSTOMIZATION.md` và schema/API vẫn cần hoàn tất. Sau khi chốt schema/API, Giang giao Tú Uyên bắt đầu MF-01. Không hỏi lại scope/policy giáo viên đã ghi rõ; kiểm tra riêng tính khả thi và quyền dữ liệu AI trước G1.
+**Trạng thái báo cáo trung thực hiện nay:** đã có yêu cầu, khung module, prototype đào tạo, backlog và hồ sơ G0 ban đầu; chưa hoàn thành phân hệ Inventory production. Giang cần chốt deadline/Issue ID, nhờ Tú Uyên review `CUSTOMIZATION.md`, xin xác nhận các policy G0 còn mở và cùng Tú Uyên chốt schema/API. Sau khi schema/API được duyệt, Giang giao Tú Uyên bắt đầu MF-01. Đánh giá dữ liệu/quyền AI vẫn phải hoàn tất trước G1.

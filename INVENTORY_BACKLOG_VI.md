@@ -19,7 +19,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 | ID | Việc | Owner | Reviewer | Phụ thuộc | Deadline | Trạng thái |
 | --- | --- | --- | --- | --- | --- | --- |
-| INV-00 | Chốt G0 và tạo hồ sơ `CUSTOMIZATION.md` | Giang | Tú Uyên | — | Chưa chốt | Todo |
+| INV-00 | Chốt G0 và tạo hồ sơ `CUSTOMIZATION.md` | Giang | Tú Uyên | — | Chưa chốt | In progress |
 | INV-01 | Chốt ERD, stock movement và API contract | Tú Uyên | Giang | INV-00 | Chưa chốt | Todo |
 | INV-02 | MF-01 nhận hàng | Tú Uyên | Giang | INV-01 | Chưa chốt | Todo |
 | INV-03 | MF-02 đặt giữ và xuất | Huyền Anh | Giang | INV-01, INV-02 | Chưa chốt | Todo |
