@@ -223,6 +223,131 @@ Thay “Thành viên 2/3/4” bằng tên thật. Chủ nhiệm là đầu mối
 
 **Nguyên tắc làm nhóm:** AI-01/02 là phần lớn; Thành viên 2 phụ trách chất lượng/nguồn dữ liệu, Leader review protocol và kết quả, chủ model chịu trách nhiệm train/eval. Nếu kỹ năng hoặc thời gian không cân bằng, Leader đổi người nhưng phải giữ một owner rõ ràng cho từng yêu cầu.
 
+### 4.1. Phiếu công việc chi tiết cho từng người
+
+Các tên bên dưới là vai trò. Leader điền tên thật, ngày bắt đầu/ngày bàn giao và reviewer vào backlog trước khi giao việc. Mỗi người chỉ nhận một owner chính cho đầu việc; thay đổi schema/API dùng chung phải được Leader review trước.
+
+#### Leader — điều phối, G0, MF-04 và tích hợp
+
+**Trước khi giao code**
+
+1. Tạo danh sách 4 người và ghi kỹ năng/thời gian có thể dành cho dự án.
+2. Xin quyết định G0 cho các policy được liệt kê ở Bước 2; ghi câu trả lời, người duyệt, ngày duyệt và mã MF bị ảnh hưởng.
+3. Tạo `Modules/Inventory/CUSTOMIZATION.md`; ghi FR/MF/AC, nguồn và giới hạn, roles/permissions, route/API, schema/index/state, transaction, job/retry/idempotency, migration/recovery, tests và deploy/rollback.
+4. Chốt ERD/state diagram/API contract dùng chung với Thành viên 2; chốt cách reservation/stock movement và in-transit trước khi các thành viên code.
+5. Tạo ticket riêng cho từng MF/AI; điền tên owner, reviewer, dependency, acceptance tests, trạng thái và hạn.
+
+**Khi triển khai MF-04**
+
+1. Tạo đợt kiểm kê theo kho/hàng/vị trí và lưu phạm vi, cutoff, người tạo, version, snapshot số sổ.
+2. Ghi số đếm; không hiển thị hoặc cho sửa số sổ như thể đó là số đếm.
+3. Khi có movement sau snapshot, tính/hiển thị để đối soát theo cutoff đã duyệt.
+4. Thực hiện recount theo ngưỡng policy; yêu cầu quản lý duyệt lượng điều chỉnh và lý do.
+5. Sau duyệt, tạo adjustment movement có liên kết đợt kiểm kê; cập nhật balance qua cùng transaction.
+6. Viết test: adjustment chưa duyệt không đổi tồn; user không đủ quyền bị từ chối; movement sau cutoff không tạo adjustment sai; retry không tạo movement lần hai; audit có người/lý do/thời điểm.
+
+**Review và tích hợp**
+
+- Review từng PR theo AC, quyền, transaction/locking, retry, migration và test; yêu cầu sửa ở fork thành viên, không sửa âm thầm.
+- Chỉ merge sau khi test liên quan chạy đạt; giữ branch tích hợp sạch và cập nhật backlog.
+- Chạy test liên module, review rollback/backup, tổ chức demo; Leader là người duy nhất tích hợp lên repo gốc theo quy định.
+
+#### Thành viên 2 — stock movement, MF-01 và hồ sơ dữ liệu AI
+
+**Trước G0 (chưa code policy-dependent):**
+
+1. Đọc MF-01/RQ-CORE-01, MF-05 liên quan lot/serial và mẫu `Modules/Inventory/Examples/Workflow.php`.
+2. Lập field mapping từ source receipt sang SKU, quantity, UoM, warehouse/location, lot/serial, hạn dùng và accepted/rejected quantity.
+3. Liệt kê câu hỏi chưa rõ (serial unique theo kho hay toàn hệ thống; hàng hỏng nằm trạng thái nào; dung sai nhận thừa do ai duyệt); gửi Leader, không tự quyết.
+4. Kiểm kê nguồn dữ liệu hợp lệ cho forecast/anomaly; ghi chủ dữ liệu, quyền, thời gian, mẫu/nhãn còn thiếu.
+
+**Sau khi G0/schema được duyệt:**
+
+1. Tạo migration/model/service cho receipt và stock movement trong `Modules/Inventory`; provider phải nạp migration theo cơ chế Laravel module của dự án.
+2. Tạo route/controller/request có auth + permission; validate whitelist, scope theo kho, source receipt và trạng thái/version.
+3. Xử lý xác nhận bằng transaction; tạo movement đúng accepted quantity; dùng unique business/idempotency key để chống gửi trùng.
+4. Chặn serial trùng theo phạm vi G0; ghi lượng thiếu/thừa/hỏng và lý do; không đưa hàng không đạt vào available.
+5. Tạo giao diện list/detail/create/confirm và thông báo lỗi có bước tiếp theo.
+6. Viết test cho MF-01/AC-01: receipt hợp lệ, gửi lại cùng key, serial trùng, thiếu hàng, nhận thừa cần duyệt, quyền sai, lỗi giữa transaction.
+
+**Bàn giao:** migration, model/service/controller/view, API contract, tests, hướng dẫn chạy migration và bảng nguồn/nhãn AI có quyền. Không đưa dữ liệu riêng/PII hoặc model weights vào Git.
+
+#### Thành viên 3 — MF-02, Sales/POS/Ecommerce và AI-01
+
+**Trước G0:**
+
+1. Đọc MF-02/RQ-CORE-02 và hợp đồng yêu cầu từ Sales/POS/Ecommerce.
+2. Vẽ sequence riêng cho reserve và dispatch; lập test tranh chấp hai đơn cùng yêu cầu 5 sản phẩm cuối.
+3. Ghi rõ trường nào lấy từ order nguồn, cách trả partial quantity và release reservation; các policy chưa rõ phải xin quyết định.
+4. Cùng Thành viên 2 đánh giá khả năng lấy sales/consumption, stockout, promotion và returns theo SKU-kho-tuần.
+
+**Sau khi G0/schema được duyệt — MF-02:**
+
+1. Nhận source order có quyền, kiểm tra trạng thái/version và lấy available từ server; không tin số tồn do browser gửi.
+2. Reserve trong transaction/row lock/atomic update phù hợp DB; bảo đảm hai request đồng thời không vượt available.
+3. Tách trạng thái reserved khỏi dispatched; cho phép partial theo policy; xác nhận xuất tạo movement, giải phóng lượng giữ tương ứng.
+4. Trả lỗi thiếu hàng hoặc conflict rõ ràng; dùng idempotency key để retry không giữ/xuất lần hai.
+5. Test: đủ hàng, thiếu hàng, hai đơn tranh tồn, retry, đổi version, user không quyền, partial shipment và release remainder.
+
+**Sau G1 — AI-01:**
+
+1. Khóa protocol/split; tạo feature as-of cutoff, tách lost demand do stockout khỏi observed sales.
+2. Train global intermittent-demand quantile forecaster; lưu loss/config/seed/checkpoint/checksum.
+3. Chạy seasonal-naive, Croston/SBA, lag-linear theo cùng folds; làm hai ablation.
+4. Báo WAPE/MASE, pinball loss, interval coverage, ba folds và slow/fast/new SKU; phân tích ít nhất 20 lỗi.
+5. Đóng gói inference nội bộ; trả đề nghị MF-02, không tự tạo PO hoặc thay đổi tồn; hoàn tất 30 ca tích hợp AI-01.
+
+**Bàn giao:** code nghiệp vụ + tests MF-02; protocol, train/eval/inference, checkpoint/artifact manifest, model card, metric/slices/CI/error analysis và test matrix AI-01.
+
+#### Thành viên 4 — MF-03, MF-05, Purchase/Manufacturing và AI-02
+
+**Trước G0:**
+
+1. Đọc MF-03/RQ-CORE-03, MF-05/RQ-CORE-05 và hợp đồng Purchase/Manufacturing.
+2. Vẽ state diagram source → in-transit → destination; ghi cách đối soát nhận thiếu và xử lý hủy sau khi đã xuất.
+3. Vẽ trace path receipt → transfer → shipment → return theo lot/serial; ghi câu hỏi về quarantine/expiry/retention để Leader xin duyệt.
+4. Kiểm kê nguồn anomaly hợp lệ: movement theo SKU-kho-ngày, lý do, thời điểm và kết quả kiểm kho đã xác minh.
+
+**Sau khi G0/schema được duyệt — MF-03/MF-05:**
+
+1. Tạo transfer có source/destination, lines, lot, requested/shipped/received quantity, status và version.
+2. Khi xuất tại nguồn, chuyển lượng sang in-transit; chỉ khi đích nhận mới tăng tồn đích. Không làm tổng sở hữu tăng/giảm do transfer.
+3. Nếu nhận thiếu, giữ phần chênh ở trạng thái đối soát; không tự ghi mất hàng. Hủy sau xuất phải có hoàn chuyển theo policy.
+4. Tạo lot/serial trace liên kết source receipt, movement, transfer, shipment, order và return.
+5. Phân loại hàng trả; quarantine/expired/failed inspection không được cộng vào available; thông báo phân hệ nguồn.
+6. Test: quyền hai kho; nhận đủ/thiếu; source shipped/destination pending; retry; trace từ serial đã bán đến receipt/return; hàng cách ly không xuất được.
+
+**Sau G1 — AI-02:**
+
+1. Dùng nhãn bất thường do kiểm kho xác minh; tách dữ liệu lỗi tổng hợp và không sử dụng danh tính nhân viên làm label.
+2. Train temporal reconstruction/density hoặc supervised model; chọn threshold validation-only.
+3. So với rolling z-score/MAD và Isolation Forest hoặc baseline đã duyệt; làm hai ablation.
+4. Báo event recall/precision, false alert theo chuỗi/mùa vụ, slices/CI; phân tích ít nhất 20 lỗi.
+5. Trả đề nghị đối soát MF-04, không tự điều chỉnh tồn/kết luận gian lận; hoàn tất 30 ca tích hợp AI-02.
+
+**Bàn giao:** nghiệp vụ MF-03/MF-05 + tests; trace diagram; pipeline/checkpoint/model card/report/test matrix AI-02.
+
+### 4.2. Mẫu giao ticket và báo cáo tiến độ
+
+Mỗi ticket phải điền đủ:
+
+```text
+Mã/tên: WHS-MF-xx hoặc WHS-AI-xx
+Owner:
+Reviewer:
+Phụ thuộc:
+Policy G0 liên quan/đã duyệt:
+Files/module dự kiến:
+Acceptance criteria và test data:
+Lệnh test/kết quả:
+Nhánh/PR:
+Trạng thái: Todo / In progress / Blocked / In review / Done
+Blocked bởi / người cần quyết định:
+Ngày bắt đầu / hạn bàn giao:
+```
+
+Mỗi thành viên cập nhật báo cáo ngắn mỗi lần bàn giao: việc hoàn thành, file/PR, test chạy và kết quả, điều đang bị block, bước kế tiếp. Chỉ chuyển `Done` khi PR được review/merge và AC/test có bằng chứng; “code xong trên máy” chưa phải hoàn tất.
+
 ## 5. Quy trình từ bắt đầu đến triển khai — theo G0 đến G4
 
 ### Bước 1 — Chuẩn bị repository và backlog
