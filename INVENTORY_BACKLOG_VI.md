@@ -36,8 +36,8 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 1. **Trước khi code:** đọc `CUSTOMIZATION_GUIDE.md`, kiến trúc ERP.Core, yêu cầu chung, `Modules/Inventory/REQUIREMENTS.md`, chuẩn AI và nguồn tham khảo liên quan.
 2. **Khai báo trước:** ghi thay đổi vào `Modules/Inventory/CUSTOMIZATION.md` theo mẫu của giáo viên: FR/MF/AC, nguồn và giới hạn, phạm vi, route/API, roles/permissions, dữ liệu/schema/state, migration/recovery, queue/retry/idempotency, test và deploy/rollback. Không code policy chưa có căn cứ.
-3. **Làm đúng quyền và danh tính Git:** mỗi thành viên fork repo nhóm; trong clone của thành viên, `origin` là fork cá nhân và `upstream` là repo nhóm (nhánh tích hợp do Giang chỉ định). Repo giáo viên chỉ để đọc, có thể thêm remote riêng nếu cần. Mỗi người dùng GitHub account và `user.name`/`user.email` của chính mình; kiểm tra author trước commit, không commit thay/giả danh người khác. PR gửi từ fork cá nhân về repo nhóm; không push thẳng vào repo dùng chung. Giang là người duy nhất có quyền ghi/merge/tích hợp vào repo nhóm. Thành viên vẫn có thể tham gia review PR.
-4. **Quy ước branch:** dùng `<type>/<module>-<requirement-or-task-id>` viết thường, ngăn cách bằng dấu `-`; không thêm tên người nếu không có xung đột. Tài liệu INV-01 dùng `docs/inventory-inv-01`; nhánh code MF-01 sau khi được duyệt dùng `feat/inventory-whs-mf-01`. Git author/PR account mới là nơi ghi người thực hiện.
+3. **Làm đúng quyền và danh tính Git:** mỗi thành viên fork repo nhóm; trong clone của thành viên, `origin` là fork cá nhân và `upstream` là repo nhóm, dùng `main` làm nhánh tích hợp chung. Repo giáo viên chỉ để đọc, có thể thêm remote riêng nếu cần. Mỗi người dùng GitHub account và `user.name`/`user.email` của chính mình; kiểm tra author trước commit, không commit thay/giả danh người khác. PR gửi từ fork cá nhân về repo nhóm; không push thẳng vào `main`. Giang là người duy nhất có quyền ghi/merge/tích hợp vào repo nhóm. Thành viên vẫn có thể tham gia review PR.
+4. **Quy ước branch:** dùng `<type>/<module>-<requirement-or-task-id>` viết thường, ngăn cách bằng dấu `-`; không thêm tên người nếu không có xung đột. Tài liệu INV-01 dùng `docs/inventory-inv-01`; nhánh code MF-01 sau khi được duyệt dùng `feat/inventory-whs-mf-01`; PR của cả hai nhánh đều target `main`. Git author/PR account mới là nơi ghi người thực hiện. Branch protection của `main` chưa được xác minh; Giang kiểm tra trước khi giao code chung.
 5. **Bằng chứng trong PR:** ghi mã FR/MF/AC, nguồn cụ thể, phạm vi và phần chưa làm; liệt kê migration/recovery; ghi lệnh test và kết quả. Không đưa secret, `.env`, dữ liệu cá nhân/khách hàng hoặc model weights lớn lên Git.
 6. **Tích hợp:** Giang review quyền server-side, transaction, retry/idempotency, migration, test và ảnh hưởng module khác; chỉ merge sau khi có bằng chứng đạt, rồi ghi nhận release/rollback.
 
@@ -67,7 +67,7 @@ Tất cả việc dưới đây bắt đầu ở `Todo`; chỉ chuyển `Done` k
 
 1. Fork repository **nhóm** `GiangNguyenTruong0223/Nhom7_LapTrinhWeb` vào tài khoản GitHub của Tú Uyên; không fork repo giáo viên để làm nhánh nộp bài.
 2. Clone fork cá nhân của mình. Đặt `origin` là fork cá nhân và thêm repo nhóm làm `upstream`; `upstream` của repo giáo viên chỉ để đọc.
-3. Tạo branch tài liệu riêng `docs/inventory-inv-01`, dựa trên nhánh tích hợp mà Giang chỉ định. Không làm trên branch tài liệu của Giang hoặc branch dùng chung. Khi chuyển sang code MF-01 sau khi được duyệt, tạo branch mới `feat/inventory-whs-mf-01`.
+3. Tạo branch tài liệu riêng `docs/inventory-inv-01`, dựa trên `upstream/main`. Không làm trên branch tài liệu của Giang hoặc branch dùng chung. Khi chuyển sang code MF-01 sau khi được duyệt, tạo branch mới `feat/inventory-whs-mf-01`, cũng dựa trên `upstream/main`.
 4. Trước commit, kiểm tra `git remote -v`, `git config --get user.name` và `git config --get user.email`. Dùng tài khoản và danh tính Git thật của Uyên; không dùng credential của Giang, không để người khác commit thay Uyên.
 
 #### Bước 2 — Đọc đúng nguồn trước khi thiết kế
@@ -117,7 +117,7 @@ Gửi Giang các câu hỏi ảnh hưởng thiết kế: phạm vi serial unique
 #### Bước 7 — Nộp kết quả theo quy trình giáo viên
 
 1. Commit các thay đổi của mình trên branch cá nhân, với danh tính Git cá nhân.
-2. Mở PR từ fork của Uyên vào nhánh tích hợp repo nhóm do Giang chỉ định.
+2. Mở PR từ fork của Uyên vào `main` của repo nhóm.
 3. PR ghi WHS-FR-01/MF-01/RQ-CORE-01/AC-01, nguồn tham khảo, file thay đổi, test matrix/kết quả và các policy còn pending.
 4. Giang review; Uyên xử lý comment trên branch của Uyên. Chỉ Giang merge/tích hợp.
 

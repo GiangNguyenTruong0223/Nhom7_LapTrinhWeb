@@ -9,7 +9,7 @@ Tài liệu này gom yêu cầu, phân công nhóm 4 người, các bước phá
 | Bước | Trạng thái | Việc tiếp theo |
 | --- | --- | --- |
 | Chọn đề tài và xác định phạm vi 5 nghiệp vụ + 2 AI | Đã xác định theo yêu cầu giáo viên | Dùng đủ 7 flow làm mục tiêu nghiệm thu |
-| Fork, remote và nhánh Leader `docs/inventory-G0-customization` | Đã cấu hình và đẩy lên fork | Dùng nhánh riêng cho tài liệu; không cho cả nhóm code chung trên nhánh này |
+| Fork, remote và nhánh tích hợp `main` | `main` và nhánh tài liệu tồn tại trên fork nhóm | Thành viên làm trên fork/feature branch và mở PR về `main`; nhánh `docs/inventory-G0-customization` chỉ chứa tài liệu |
 | Viết kế hoạch và phân công theo vai trò | Đã có bản chi tiết và tên đủ 4 người | Chốt reviewer và hạn cho từng ticket |
 | Backlog có task, owner, trạng thái, deadline | Đã tạo backlog trong repo | Giang chốt deadline và tạo/cập nhật GitHub Issues nếu nhóm dùng Issues |
 | Ghi policy giáo viên vào hồ sơ custom | Đã ghi bản G0 ban đầu, đang chờ review | Tú Uyên review `Modules/Inventory/CUSTOMIZATION.md`; Giang xin quyết định các mục G0 còn mở |
@@ -36,7 +36,7 @@ Tài liệu này gom yêu cầu, phân công nhóm 4 người, các bước phá
 2. **Backlog:** đã tạo [INVENTORY_BACKLOG_VI.md](./INVENTORY_BACKLOG_VI.md) với owner, phụ thuộc và tiêu chí đạt. Giang chốt hạn; nếu nhóm dùng GitHub Issues thì tạo/cập nhật issue và ghi số issue vào backlog.
 3. **Ghi yêu cầu giáo viên:** bản đầu của `Modules/Inventory/CUSTOMIZATION.md` đã đối chiếu `upstream/main`; nhờ Tú Uyên review. Giang chỉ xin quyết định cho các mục được đánh dấu “Chưa xác nhận”, không hỏi lại policy đã rõ.
 4. **Chốt hợp đồng dùng chung:** cùng Tú Uyên xác định ERD, stock movement, cách tính available, trạng thái phiếu, idempotency key, transaction/locking, version check, permission theo kho và API giữa các luồng. Gửi bản ngắn cho cả nhóm review trước khi code.
-5. **Chốt cách làm Git:** quyết định nhánh tích hợp của nhóm; mỗi thành viên dùng fork/feature branch riêng. Nhánh `docs/inventory-G0-customization` chỉ dành cho tài liệu, không dùng làm nhánh code chung.
+5. **Cách làm Git:** repo nhóm hiện có `main` và nhánh tài liệu. Dùng `main` làm nhánh tích hợp chung; thành viên dùng fork/feature branch riêng và gửi PR về `main`. Nhánh `docs/inventory-G0-customization` chỉ dành cho tài liệu, không dùng làm nhánh code chung. Giang xác minh branch protection của `main` trước khi tích hợp code.
 6. **Xác nhận sẵn sàng:** cả 4 người chạy được dự án dev; từng người biết task, file/module mình sở hữu, test cần đạt và nơi tạo PR.
 
 ### B. Khi nào Leader được giao code?
@@ -414,10 +414,10 @@ Mỗi thành viên cập nhật báo cáo ngắn mỗi lần bàn giao: việc h
 
 ### Bước 1 — Chuẩn bị repository và backlog
 
-1. Leader xác nhận repo gốc, nhánh tích hợp và quyền fork.
+1. Dùng `main` của repo nhóm làm nhánh tích hợp; Leader xác nhận quyền fork và branch protection.
 2. Dùng [backlog đã tạo](./INVENTORY_BACKLOG_VI.md), đối chiếu đủ `WHS-FR-01..07`, `WHS-MF-01..07`, `WHS-RQ-CORE-01..05`, `WHS-AI-01/02-RQ` và `WHS-AC-01..07`.
 3. Giang chốt deadline; nếu theo dõi trên GitHub Issues thì tạo/cập nhật issue và ghi ID vào backlog. Không tạo ticket trùng hoặc giao một task cho nhiều owner chính.
-4. Mỗi thành viên làm trên fork/feature branch; PR nêu mã yêu cầu, nguồn, migration, test và giới hạn. Chỉ Leader ghi/tích hợp repo gốc.
+4. Mỗi thành viên làm trên fork/feature branch; PR về `main`, nêu mã yêu cầu, nguồn, migration, test và giới hạn. Chỉ Leader ghi/tích hợp repo nhóm.
 
 **Đầu ra:** backlog có chủ sở hữu; chưa viết nghiệp vụ dựa trên policy chưa được duyệt.
 
@@ -576,7 +576,7 @@ Kiểm thử đang có của `tests/Training/verify.php` và `tests/Training/liv
 1. Mỗi thành viên làm trên fork riêng, `origin` là fork; `upstream` là repo gốc.
 2. Tạo feature branch theo việc, ví dụ `feat/inventory-whs-mf-01`.
 3. Trước commit xem `git diff`; chỉ stage file thuộc phần việc; chạy test được giao.
-4. Mở PR về nhánh Leader chỉ định; ghi mã WHS, nguồn, thay đổi schema/migration, kết quả test và cách rollback.
+4. Mở PR về `main`; ghi mã WHS, nguồn, thay đổi schema/migration, kết quả test và cách rollback.
 5. Leader review quyền, dữ liệu, migration, retry, queue, ảnh hưởng module khác; yêu cầu sửa trong fork nếu cần.
 6. Chỉ Leader merge/tích hợp lên repo gốc; ghi release version và kết quả smoke test.
 

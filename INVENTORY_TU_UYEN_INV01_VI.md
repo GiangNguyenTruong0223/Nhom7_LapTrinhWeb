@@ -136,10 +136,10 @@ Tú Uyên không tự chọn câu trả lời. Giang xin xác nhận chính th�
 
 1. Fork repo nhóm `GiangNguyenTruong0223/Nhom7_LapTrinhWeb` vào tài khoản của Tú Uyên.
 2. Clone fork cá nhân; `origin` là fork cá nhân, `upstream` là repo nhóm. Repo giáo viên chỉ để đọc.
-3. Tạo branch tài liệu `docs/inventory-inv-01` từ nhánh tích hợp Giang chỉ định.
+3. Tạo branch tài liệu `docs/inventory-inv-01` từ `upstream/main`.
 4. Kiểm tra `git remote -v`, `git config --get user.name` và `git config --get user.email`; dùng danh tính/tài khoản GitHub của Tú Uyên.
 5. Chỉ sửa file thuộc task; trước commit kiểm tra `git diff` và stage đúng file.
-6. Commit, push branch cá nhân rồi mở PR vào nhánh tích hợp do Giang chỉ định.
+6. Commit, push branch cá nhân rồi mở PR vào `main` của repo nhóm.
 7. PR phải ghi mã WHS-FR-01/MF-01/RQ-CORE-01/AC-01, nguồn tham khảo, file thay đổi, test matrix/kết quả và policy còn pending.
 8. Giang review/merge; Tú Uyên sửa phản hồi trên branch của mình. Không push thẳng repo nhóm; không ai commit thay Uyên.
 

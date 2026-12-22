@@ -43,7 +43,7 @@ Nguồn phần mềm được yêu cầu đối chiếu:
 9. **AI tự xây dựng:** mỗi task phải có dữ liệu/nhãn có quyền, pipeline huấn luyện, tham số học/checkpoint, baseline, ablation và báo cáo metric theo chuẩn AI. Prompt hoặc model tải sẵn chạy nguyên trạng không đủ điều kiện.
 10. **AI chạy nội bộ:** Module AI không gọi API bên thứ ba cho inference, embedding, rerank, OCR, đánh giá hay fallback. Dịch vụ tự vận hành trong mạng nội bộ được phép nếu đáp ứng kiểm tra local-only/deny-egress.
 11. **Dữ liệu và secrets:** không commit `.env`, mật khẩu/token, PII, tài liệu khách hàng, log nhạy cảm, database dump, `vendor` hay trọng số model lớn. Dữ liệu AI phải có manifest/quyền; thiếu dữ liệu hợp lệ thì dừng tại G0, không thay bằng dữ liệu ngẫu nhiên để tuyên bố đạt.
-12. **Git/release:** thành viên phát triển trên fork/feature branch và gửi PR; chỉ Giang (Leader) tích hợp/ghi lên repository gốc hoặc môi trường chung sau khi review diff, test, migration và kế hoạch khôi phục.
+12. **Git/release:** `main` của repo nhóm là nhánh tích hợp; thành viên phát triển trên fork/feature branch và gửi PR vào `main`. Chỉ Giang (Leader) tích hợp/ghi lên repo nhóm hoặc môi trường chung sau khi review diff, test, migration và kế hoạch khôi phục. Branch protection của `main` cần Giang xác minh.
 
 ## 3. Phạm vi triển khai và hiện trạng Inventory của nhóm
 
