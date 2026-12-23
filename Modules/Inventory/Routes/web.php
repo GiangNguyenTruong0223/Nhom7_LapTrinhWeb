@@ -8,3 +8,7 @@ use App\Training\Routes as ExampleRoutes;
 Route::redirect('/modules/inventory', '/modules/inventory/examples')
     ->middleware(['auth', 'can:access Inventory'])->name('modules.inventory.index');
 ExampleRoutes::register('Inventory', 'inventory');
+
+Route::post('/modules/inventory/receipts/confirm', \Modules\Inventory\Receipts\ConfirmReceipt::class)
+    ->middleware(['auth', 'can:access Inventory'])
+    ->name('modules.inventory.receipts.confirm');
