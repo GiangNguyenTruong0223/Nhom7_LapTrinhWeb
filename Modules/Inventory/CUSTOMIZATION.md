@@ -6,7 +6,7 @@
 | Module sở hữu dữ liệu | Inventory |
 | Leader/owner | Giang |
 | Reviewer thiết kế ban đầu | Tú Huyên |
-| Trạng thái | Hồ sơ G0 ban đầu; các quyết định ghi “Cần xác nhận” chưa được tự chốt |
+| Trạng thái | Rà soát G0 ngày 2026-12-23; áp dụng guardrail có căn cứ, các policy chưa quy định và source contract vẫn pending |
 | Yêu cầu | WHS-FR-01..07; WHS-MF-01..07; WHS-RQ-CORE-01..05; WHS-AC-01..07 |
 
 ## 1. Nguồn và căn cứ
@@ -567,6 +567,17 @@ Lưu đồ mô tả một lần xử lý. Khi phần nhận thừa được duy�
 
 ### 9.6. Hợp đồng Purchase → Inventory · FR, MF, RQ, AC
 
+**Kết luận rà soát INV-00 (2026-12-23).** Bản dưới đây đáp ứng mức logical mapping cho yêu cầu: nhận diện nguồn và version, dòng nguồn, số lượng dự kiến/thực nhận/được chấp nhận/bị loại, kết quả receipt và mã chống xử lý lặp. Đây vẫn là đề xuất, không phải API/schema đã được Purchase xác nhận.
+
+| Nội dung rà soát | Kết luận |
+|---|---|
+| Chủ sở hữu dữ liệu | Purchase xác nhận PO và dòng nguồn; Inventory sở hữu receipt, stock movement và số lượng tồn. Không tạo khóa ngoại vật lý xuyên module nếu chưa có contract chung. |
+| Version và dòng nguồn | Cần source ID/version và source line ID để đối chiếu PO đã xác nhận. Nguồn cấp ID, tính ổn định của ID và cách xử lý version cũ cần Purchase xác nhận. |
+| Nhận một phần | Mỗi lần giao/receipt cần định danh để phân biệt lần nhận, không dùng riêng PO ID làm khóa chống trùng. Ví dụ `ReceiptConfirmed` hiện chưa echo `delivery_id`; cần thêm delivery reference hoặc ID tương đương để Purchase đối soát từng lần nhận. Cách cấp và tính duy nhất của ID còn pending với Purchase. |
+| Retry và idempotency | Event ID phải ổn định khi phát lại; xử lý lại cùng lệnh không được ghi thêm stock movement. Phạm vi business key/idempotency key và phản hồi khi gửi lại cần hai module thống nhất. |
+| Kết quả receipt | `ReceiptConfirmed` chỉ phản ánh kết quả đã commit; mất phản hồi sau commit chỉ phát lại kết quả, không chạy lại nghiệp vụ ghi sổ. Cơ chế outbox/transport cụ thể chưa được xác nhận. |
+| API, xác thực và version conflict | Route, transport, payload chính thức, cơ chế xác thực và quy tắc từ chối version cũ đều pending. Không triển khai hoặc tuyên bố tích hợp end-to-end dựa trên ví dụ này. |
+
 **Pending source contract** · P §4.3, W §7–8, §12. Đề xuất lệnh xác nhận qua `POST /modules/inventory/receipts/{receipt_id}/confirm` (tên route dự kiến `modules.inventory.receipts.confirm`) hoặc sự kiện có nội dung tương đương. Chưa xác nhận endpoint, cơ chế xác thực hay tích hợp end-to-end. Dữ liệu sau minh họa lệnh xác nhận của thủ kho sau khi nhận thông tin từ Purchase. EA là đơn vị chiếc trong ví dụ.
 
 ```json
@@ -778,16 +789,16 @@ P §5, W §6–8, §12. Mã viết tắt tra ở §9.1. Mỗi ca độc lập, g
 | T13 · MF, RQ | Hủy khi đang chờ và thử hủy một phiếu đã hoàn tất | Phiếu chờ được hủy khi đủ quyền, phiếu hoàn tất bị chặn | Kiểm tra lý do, liên kết gốc, lịch sử, tồn và movement cũ |
 | T14 · MF, RQ | Purchase bị tắt trước xác nhận hoặc ngắt kết nối sau commit | Trước ghi giữ phiếu đối soát. Sau ghi chỉ phát lại kết quả | Kiểm tra mã sự kiện, trạng thái gửi, sổ chỉ ghi một lần sau khôi phục |
 
-### 9.8. Quyết định G0 cần Giang xác nhận
+### 9.8. G0: quyết định đã chốt và mục còn pending
 
-P §6, W §3–5, §6 MF-01 và §9. Giang ưu tiên tra policy giáo viên. Chỉ xin quyết định khi nguồn chưa quy định. Mỗi mục còn mở cần lưu căn cứ, kết quả, người duyệt và ngày xác nhận.
+P §6, W §3–5, §6 MF-01 và §9. Giang chốt theo tài liệu project; không hỏi lại giáo viên. Nội dung nguồn chưa quy định được giữ pending, không tự suy đoán. Mỗi mục còn mở cần lưu căn cứ, kết quả, người duyệt và ngày xác nhận.
 
-| Mã | Câu hỏi | Ảnh hưởng | Trạng thái |
+| Mã | Câu hỏi | Ảnh hưởng | Kết luận / trạng thái |
 |---|---|---|---|
-| G0-01 | Serial duy nhất toàn hệ thống, theo SKU, kho hay phạm vi khác? | Khóa duy nhất, T03 | Pending |
-| G0-02 | Dùng hệ số đổi UoM nào, bao nhiêu chữ số, làm tròn ở bước nào và theo cách nào? | Phân bổ, đối soát sổ, T01 và T04 | Pending |
-| G0-03 | Tính dung sai nhận thừa theo dòng hay phiếu, ngưỡng bao nhiêu và ai duyệt? | Chuyển duyệt, T05 | Pending |
-| G0-04 | Có cho phép tồn âm không, nếu có thì trong trường hợp nào và ai duyệt? | Quy tắc chung khi xuất hoặc đảo giao dịch | Pending |
-| G0-05 | Ai được lập, xác nhận, hủy và duyệt theo từng kho hoặc vị trí? | Phạm vi bản ghi, T06 | Pending |
+| G0-01 | Serial duy nhất toàn hệ thống, theo SKU, kho hay phạm vi khác? | Khóa duy nhất, T03 | Phạm vi còn pending; không tự chọn phạm vi uniqueness. Khi phạm vi được duyệt, serial trùng trong phạm vi đó phải bị chặn. |
+| G0-02 | Dùng hệ số đổi UoM nào, bao nhiêu chữ số, làm tròn ở bước nào và theo cách nào? | Phân bổ, đối soát sổ, T01 và T04 | Dùng cấu hình quy đổi hợp lệ; độ chính xác và làm tròn còn pending. Không tự đặt hệ số hoặc cách làm tròn; thiếu cấu hình thì giữ để đối soát. |
+| G0-03 | Tính dung sai nhận thừa theo dòng hay phiếu, ngưỡng bao nhiêu và ai duyệt? | Chuyển duyệt, T05 | Ngưỡng và người duyệt còn pending. Không tự động chấp nhận phần nhận vượt; chỉ chấp nhận phần vượt sau khi có dung sai và phê duyệt hợp lệ. |
+| G0-04 | Có cho phép tồn âm không, nếu có thì trong trường hợp nào và ai duyệt? | Quy tắc chung khi xuất hoặc đảo giao dịch | Guardrail đã chốt theo WHS §3: chỉ cho phép khi có policy được duyệt. Chưa có policy trong hồ sơ, nên hiện tại không cho phép tồn âm. |
+| G0-05 | Ai được lập, xác nhận, hủy và duyệt theo từng kho hoặc vị trí? | Phạm vi bản ghi, T06 | Bắt buộc kiểm tra quyền server-side trên request và bản ghi; mapping vai trò cụ thể theo kho/vị trí còn pending. Ẩn menu không thay thế authorization. |
 
-**Điểm phối hợp với Purchase và Giang** Xác nhận nguồn cấp ID lần giao, cơ chế nhận từng phần, kiểm tra version, kênh trả kết quả và cách đối soát khi mất phản hồi. Xác nhận nơi ghi nhận hàng hỏng theo cấu hình. Chỉ chuyển sang INV-02 khi G0 và thiết kế được duyệt.
+**Điểm phối hợp với Purchase và Giang** Hà/Purchase xác nhận nguồn cấp ID lần giao, cơ chế nhận từng phần, kiểm tra version, kênh trả kết quả và cách đối soát khi mất phản hồi. Xác nhận nơi ghi nhận hàng hỏng theo cấu hình. Tú Huyên có thể triển khai phần INV-02 không phụ thuộc các mục pending; không hoàn tất phần tích hợp hoặc tự áp dụng policy chưa được duyệt.
