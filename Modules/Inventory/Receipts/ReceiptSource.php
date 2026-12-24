@@ -13,6 +13,16 @@ interface ReceiptSource
     public function authorize(User $actor, string $module, string $id, string $warehouse, string $location): void;
 
     /**
+     * source_event_id is a correlation reference, not a globally unique key.
+     * Resolve the authenticated source event to the SAME durable key pair for
+     * every retry, including after confirmation. Never derive these keys from
+     * client keys, counts or request ID. Distinguish separate deliveries.
+     * Return null if the contract cannot establish an unambiguous identity.
+     * @return array{business_key:string,idempotency_key:string}|null
+     */
+    public function confirmationKeys(User $actor, string $module, string $sourceId, string $eventId): ?array;
+
+    /**
      * Called inside the write transaction. Lock the authorized source and
      * verify receivability, version, scope, business key and remaining amount.
      * Reject unsupported policy, tracking modes and ambiguous partial receipts.

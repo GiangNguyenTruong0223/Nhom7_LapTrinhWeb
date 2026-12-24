@@ -15,6 +15,19 @@ final class ReceiptService
     {
         abort_unless($actor->exists && $actor->can('access Inventory'), 403);
         $d = $this->validate($input);
+        if (isset($d['source_event_id'])) {
+            $this->authorize($actor, $d);
+            // Resolve before hashing or replay lookup. The unique receipt indexes
+            // arbitrate concurrent writes with the same source-owned keys.
+            $keys = $this->source->confirmationKeys($actor, $d['source_module'],
+                $d['source_id'], $d['source_event_id']);
+            foreach (['business_key', 'idempotency_key'] as $key) {
+                $value = $keys[$key] ?? null;
+                abort_unless(is_string($value) && filled($value) && mb_strlen($value) <= 160,
+                    409, 'Unresolved source event identity');
+                $d[$key] = $value;
+            }
+        }
         $payload = $d;
         unset($payload['idempotency_key'], $payload['request_id'], $payload['source_event_id']);
         $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));

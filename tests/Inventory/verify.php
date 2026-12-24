@@ -82,6 +82,14 @@ try {
                 abort_unless($this->allowed && $warehouse === 'W1' && $location === 'B1'
                     && $module === 'Fixture' && $id === $this->record['source_id'], 403);
             }
+            public function confirmationKeys(User $actor, string $module, string $sourceId, string $eventId): ?array
+            {
+                // This mapping exists only for this fixture, not for Purchase.
+                return $eventId === 'SRC1' ? [
+                    'business_key'=>$this->record['business_key'],
+                    'idempotency_key'=>'fixture-'.$this->record['source_id'],
+                ] : null;
+            }
             public function lockForReceipt(User $actor, array $reference): array
             {
                 return $this->record + ['lines'=>[[
@@ -120,6 +128,8 @@ try {
         expectReceipt($post($other)===403, 'HTTP forbidden');
         expectReceipt($post($user)===503, 'HTTP missing source');
     }
+    deniedReceipt(409,fn()=>$submit(['source_event_id'=>'UNKNOWN']), 'unresolved source event');
+    expectReceipt($counts()===$start, 'unresolved event writes nothing');
     $fail = true;
     DB::listen(function ($query) use (&$fail) {
         if ($fail && str_contains(strtolower($query->sql),'insert into') && str_contains($query->sql,'whs_stock_movements')) {
@@ -153,6 +163,16 @@ try {
         expectReceipt($retry['replayed'] && $retry['receipt_id']===$id && $retry['lines']==$first['lines'],'replay');
     }
     deniedReceipt(409,fn()=>$submit(['lines'=>[['accepted_qty'=>7,'rejected_qty'=>2]]]),'key conflict');
+    $changedKeys = ['business_key'=>'other-business-'.$tag,
+        'idempotency_key'=>'other-key-'.$tag,'request_id'=>'REQ-RETRY'];
+    $same = $submit($changedKeys);
+    expectReceipt($same['replayed'] && $same['request_id']==='REQ-RETRY'
+        && $same['receipt_id']===$id && $same['event_id']===$first['event_id']
+        && $same['lines']==$first['lines'] && $same['business_key']===$first['business_key']
+        && $same['idempotency_key']===$first['idempotency_key'], 'same source event, both client keys changed');
+    deniedReceipt(409,fn()=>$submit($changedKeys + ['lines'=>[['accepted_qty'=>7,'rejected_qty'=>2]]]),
+        'changed payload and keys for same source event');
+    expectReceipt($counts()===array_map(fn($n)=>$n+1,$start), 'one receipt and movement after event retries');
     $source->allowed = false;
     deniedReceipt(403,fn()=>$submit(),'revoked permission on replay');
     expectReceipt($counts()===array_map(fn($n)=>$n+1,$start),'one receipt, line and movement');
@@ -163,6 +183,11 @@ try {
         'lines'=>[['received_qty'=>10,'accepted_qty'=>0,'rejected_qty'=>10,'reason'=>'Hỏng toàn bộ']]]);
     expectReceipt($first['event_id']!==$second['event_id'] && $second['source_event_id']===null, 'independent results');
     expectReceipt($second['lines'][0]->movement_id===null && $counts()[2]===$start[2]+1,'all rejected');
+    $plainRetry = $submit($source->record + ['request_id'=>'REQ4','source_event_id'=>null,
+        'idempotency_key'=>'reject-'.$tag,
+        'lines'=>[['received_qty'=>10,'accepted_qty'=>0,'rejected_qty'=>10,'reason'=>'Hỏng toàn bộ']]]);
+    expectReceipt($plainRetry['replayed'] && $plainRetry['receipt_id']===$second['receipt_id'],
+        'retry without source event');
     if ($memory) {
         try {
             $results->down();
