@@ -4,7 +4,7 @@ namespace Modules\Inventory\Providers;
 
 use Illuminate\Support\ServiceProvider;
 
-class ModuleServiceProvider extends ServiceProvider
+final class ModuleServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {

@@ -58,6 +58,14 @@ if ($memory) {
         expectTransfer(!Schema::hasTable($table), "down $table");
     }
     $migration->up();
+    $actions = require base_path('Modules/Inventory/Database/Migrations/2026_12_26_000001_create_whs_transfer_actions.php');
+    $actions->up();
+    $actions->down();
+    expectTransfer(!Schema::hasTable('whs_transfer_actions'), 'down whs_transfer_actions');
+    $actions->up();
+} else {
+    $migration = require base_path('Modules/Inventory/Database/Migrations/2026_12_25_000001_create_whs_transfers.php');
+    $actions = require base_path('Modules/Inventory/Database/Migrations/2026_12_26_000001_create_whs_transfer_actions.php');
 }
 
 DB::beginTransaction();
@@ -248,6 +256,60 @@ try {
         throw new RuntimeException('Unsafe rollback allowed');
     } catch (RuntimeException $e) {
         expectTransfer(str_starts_with($e->getMessage(), 'Stop recovery:'), 'protect transfer ledger on down()');
+    }
+
+    // 9. Replay receive/cancel: cùng key + payload trả kết quả cũ, payload khác -> 409, không ghi thêm
+    $state = fn() => [DB::table('whs_transfer_movements')->count(), DB::table('whs_transfer_actions')->count(), $source->buckets];
+    $snap = $state();
+    $again = $service->receive($actor, $dispatch['transfer_id'], [$line->id => 7], 'RCV-1-'.$tag);
+    expectTransfer($again['replayed'] === true && $again['status'] === 'partially_received', 'receive replay');
+    deniedTransfer(409, fn() => $service->receive($actor, $dispatch['transfer_id'], [$line->id => 6], 'RCV-1-'.$tag), 'receive key conflict');
+    $again = $service->cancelAfterDispatch($actor, $dispatch2['transfer_id'], 'Hủy chuyến do đổi kế hoạch', 'REV-2-'.$tag);
+    expectTransfer($again['replayed'] === true && $again['status'] === 'reversed', 'cancel replay');
+    deniedTransfer(409, fn() => $service->cancelAfterDispatch($actor, $dispatch2['transfer_id'], 'Lý do khác', 'REV-2-'.$tag), 'cancel key conflict');
+    expectTransfer($state() === $snap, 'no duplicate movement or stock effect on replay');
+
+    // 10. Hủy sau nhận một phần: chỉ hoàn phần còn in-transit (3), hàng đã nhận (7) ở lại đích
+    $before = $source->buckets;
+    $service->cancelAfterDispatch($actor, $dispatch['transfer_id'], 'Hoàn phần chưa nhận', 'REV-1-'.$tag);
+    expectTransfer($source->buckets['IN_TRANSIT'] === $before['IN_TRANSIT'] - 3.0
+        && $source->buckets['W1:B1:SKU-A'] === $before['W1:B1:SKU-A'] + 3.0
+        && $source->buckets['W2:B2:SKU-A'] === $before['W2:B2:SKU-A'], 'cancel remaining after partial receipt');
+    $after = DB::table('whs_transfer_lines')->where('id', $line->id)->first();
+    expectTransfer($after->reconciliation_status === 'resolved' && (float) $after->received_qty === 7.0, 'reconciliation resolved');
+    $snap = $state();
+    $service->cancelAfterDispatch($actor, $dispatch['transfer_id'], 'Hoàn phần chưa nhận', 'REV-1-'.$tag);
+    expectTransfer($state() === $snap, 'partial cancel replay');
+    deniedTransfer(409, fn() => $service->cancelAfterDispatch($actor, $dispatch['transfer_id'], 'Lần nữa', 'REV-1B-'.$tag), 'cannot reverse twice');
+
+    // 11. Phiếu nhiều dòng: dispatch, nhận, hủy; input sai bị 422
+    $source->buckets['W1:B1:SKU-B'] = 10.0;
+    $multi = $service->dispatch($actor, [
+        'transfer_ref' => 'TRF-M-'.$tag, 'source_warehouse_id' => 'W1', 'source_location_id' => 'B1',
+        'dest_warehouse_id' => 'W2', 'dest_location_id' => 'B2',
+        'business_key' => 'BK-M-'.$tag, 'idempotency_key' => 'IK-M-'.$tag,
+        'lines' => [['sku_id' => 'SKU-A', 'uom' => 'EA', 'qty' => 2], ['sku_id' => 'SKU-B', 'uom' => 'EA', 'qty' => 3]],
+    ]);
+    $ids = DB::table('whs_transfer_lines')->where('transfer_id', $multi['transfer_id'])->orderBy('sku_id')->pluck('id')->all();
+    deniedTransfer(422, fn() => $service->receive($actor, $multi['transfer_id'], ['khong-ton-tai' => 1], 'BAD-1-'.$tag), 'reject unknown line');
+    deniedTransfer(422, fn() => $service->receive($actor, $multi['transfer_id'], [$ids[0] => 'abc'], 'BAD-2-'.$tag), 'reject non-numeric qty');
+    deniedTransfer(422, fn() => $service->receive($actor, $multi['transfer_id'], [$ids[0] => 99], 'BAD-3-'.$tag), 'reject excess qty');
+    $r = $service->receive($actor, $multi['transfer_id'], [$ids[0] => 1, $ids[1] => 1], str_repeat('k', 160));
+    expectTransfer($r['status'] === 'partially_received', 'multi-line partial receipt with max-length key');
+    $r = $service->cancelAfterDispatch($actor, $multi['transfer_id'], 'Hoàn phần còn lại', 'REV-M-'.$tag);
+    expectTransfer($r['status'] === 'reversed', 'multi-line cancel');
+
+    // 12. whs_transfer_movements chỉ là audit: service không tự ghi ledger tồn dùng chung
+    if (Schema::hasTable('whs_stock_movements')) {
+        expectTransfer(DB::table('whs_stock_movements')->count() === 0, 'no direct shared ledger write');
+    }
+
+    // 13. Recovery guard cho bảng action
+    try {
+        $actions->down();
+        throw new RuntimeException('Unsafe rollback allowed');
+    } catch (RuntimeException $e) {
+        expectTransfer(str_starts_with($e->getMessage(), 'Stop recovery:'), 'protect action receipts on down()');
     }
 
     // Kiểm tra actor thiếu permission tổng
