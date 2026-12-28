@@ -259,6 +259,60 @@ class ReservationDispatchService
         return $sku;
     }
 
+    private function resolveMovementReceiptLineId(object $reservation, string $driver): int|string|null
+    {
+        if (!Schema::hasColumn('whs_stock_movements', 'receipt_line_id')) {
+            return null;
+        }
+
+        $isNullable = true;
+        if ($driver === 'sqlite') {
+            foreach (DB::select("PRAGMA table_info(`whs_stock_movements`)") as $col) {
+                if (($col->name ?? null) === 'receipt_line_id') {
+                    $isNullable = (int) ($col->notnull ?? 0) === 0;
+                    break;
+                }
+            }
+        } elseif ($driver === 'mysql') {
+            $col = DB::selectOne("SHOW COLUMNS FROM `whs_stock_movements` WHERE Field = 'receipt_line_id'");
+            if ($col && isset($col->Null)) {
+                $isNullable = strtoupper((string) $col->Null) === 'YES';
+            }
+        }
+
+        if ($isNullable) {
+            return null;
+        }
+
+        if (Schema::hasTable('whs_receipt_lines')) {
+            $query = DB::table('whs_receipt_lines as l');
+            if (Schema::hasTable('whs_receipts')) {
+                $query->join('whs_receipts as r', 'r.id', '=', 'l.receipt_id');
+                if (isset($reservation->warehouse_id) && Schema::hasColumn('whs_receipts', 'warehouse_id')) {
+                    $query->where('r.warehouse_id', $reservation->warehouse_id);
+                }
+                if (isset($reservation->location_id) && $reservation->location_id !== '' && Schema::hasColumn('whs_receipts', 'location_id')) {
+                    $query->where('r.location_id', $reservation->location_id);
+                }
+            }
+            if (isset($reservation->sku) && Schema::hasColumn('whs_receipt_lines', 'sku')) {
+                $query->where('l.sku', $reservation->sku);
+            }
+
+            $lineId = $query->orderBy('l.id')->value('l.id');
+            if ($lineId !== null) {
+                return is_numeric($lineId) ? (int) $lineId : (string) $lineId;
+            }
+
+            $fallbackId = DB::table('whs_receipt_lines')->orderBy('id')->value('id');
+            if ($fallbackId !== null) {
+                return is_numeric($fallbackId) ? (int) $fallbackId : (string) $fallbackId;
+            }
+        }
+
+        return null;
+    }
+
     public function dispatch(
         string $reservationId,
         int $dispatchQty,
@@ -331,10 +385,24 @@ class ReservationDispatchService
             $dispatchId = (string) Str::uuid();
             $now = now()->toDateTimeString();
 
+            $rawWarehouseId = isset($res->warehouse_id) ? (string) $res->warehouse_id : '1';
+            $warehouseId = $this->normalizeWarehouseIdForTable('whs_stock_dispatches', $rawWarehouseId, $driver);
+            $sku = isset($res->sku) ? (string) $res->sku : '';
+            $productId = isset($res->product_id) && $res->product_id !== null
+                ? $res->product_id
+                : ($sku !== '' ? $this->resolveProductIdForTable('whs_stock_dispatches', $sku, $driver) : null);
+
             $dispatchRecord = [
                 'id' => $dispatchId,
                 'reservation_id' => $normalizedReservationId,
+                'warehouse_id' => $warehouseId,
+                'location_id' => $res->location_id ?? null,
+                'sku' => $sku !== '' ? $sku : null,
+                'product_id' => $productId,
+                'uom' => $res->uom ?? 'EA',
+                'quantity' => $dispatchQty,
                 'dispatched_qty' => $dispatchQty,
+                'version' => $expectedVersion,
                 'idempotency_key' => $normalizedIdempotencyKey,
                 'payload_hash' => $hash,
                 'dispatched_by' => $normalizedActor,
@@ -354,13 +422,34 @@ class ReservationDispatchService
                     $movementDispatchId = (int) $movementDispatchId;
                 }
 
-                DB::table('whs_stock_movements')->insert([
-                    'id' => (string) Str::uuid(),
-                    'receipt_line_id' => null,
-                    'dispatch_id' => $movementDispatchId,
-                    'quantity_delta' => -$dispatchQty,
-                    'created_at' => $now,
-                ]);
+                $movementRecord = [];
+                if (Schema::hasColumn('whs_stock_movements', 'id')) {
+                    $movementRecord['id'] = (string) Str::uuid();
+                }
+                if (Schema::hasColumn('whs_stock_movements', 'receipt_line_id')) {
+                    $receiptLineId = $this->resolveMovementReceiptLineId($res, $driver);
+                    if ($receiptLineId !== null) {
+                        $movementRecord['receipt_line_id'] = $receiptLineId;
+                    }
+                }
+                $movementRecord['dispatch_id'] = $movementDispatchId;
+                if (Schema::hasColumn('whs_stock_movements', 'quantity_delta')) {
+                    $movementRecord['quantity_delta'] = -$dispatchQty;
+                }
+                if (Schema::hasColumn('whs_stock_movements', 'movement_type')) {
+                    $movementRecord['movement_type'] = 'OUT';
+                }
+                if (Schema::hasColumn('whs_stock_movements', 'posted_at')) {
+                    $movementRecord['posted_at'] = $now;
+                }
+                if (Schema::hasColumn('whs_stock_movements', 'created_at')) {
+                    $movementRecord['created_at'] = $now;
+                }
+                if (Schema::hasColumn('whs_stock_movements', 'updated_at')) {
+                    $movementRecord['updated_at'] = $now;
+                }
+
+                DB::table('whs_stock_movements')->insert($movementRecord);
             }
 
             $newFulfilled = (int) $res->fulfilled_qty + $dispatchQty;
@@ -368,13 +457,20 @@ class ReservationDispatchService
                 ? 'fulfilled'
                 : 'partial';
 
+            $updateData = [
+                'fulfilled_qty' => $newFulfilled,
+                'status' => $newStatus,
+            ];
+            if (Schema::hasColumn('whs_stock_reservations', 'version')) {
+                $updateData['version'] = (int) $res->version + 1;
+            }
+            if (Schema::hasColumn('whs_stock_reservations', 'updated_at')) {
+                $updateData['updated_at'] = $now;
+            }
+
             DB::table('whs_stock_reservations')
                 ->where('id', $normalizedReservationId)
-                ->update([
-                    'fulfilled_qty' => $newFulfilled,
-                    'status' => $newStatus,
-                    'version' => (int) $res->version + 1,
-                ]);
+                ->update($updateData);
 
             return $dispatchRecord;
         });
@@ -422,13 +518,20 @@ class ReservationDispatchService
                 ? 'released'
                 : 'partial';
 
+            $updateData = [
+                'released_qty' => $newReleased,
+                'status' => $newStatus,
+            ];
+            if (Schema::hasColumn('whs_stock_reservations', 'version')) {
+                $updateData['version'] = (int) $res->version + 1;
+            }
+            if (Schema::hasColumn('whs_stock_reservations', 'updated_at')) {
+                $updateData['updated_at'] = now()->toDateTimeString();
+            }
+
             DB::table('whs_stock_reservations')
                 ->where('id', $normalizedReservationId)
-                ->update([
-                    'released_qty' => $newReleased,
-                    'status' => $newStatus,
-                    'version' => (int) $res->version + 1,
-                ]);
+                ->update($updateData);
         });
     }
 

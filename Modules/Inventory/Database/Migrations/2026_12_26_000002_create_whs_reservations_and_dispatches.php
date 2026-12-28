@@ -22,7 +22,12 @@ return new class extends Migration
                 $table->string('status', 32)->default('RESERVED')->index();
                 $table->string('idempotency_key')->nullable()->unique();
                 $table->timestamps();
+            });        if (Schema::hasTable('whs_stock_reservations') && !Schema::hasColumn('whs_stock_reservations', 'version')) {
+            Schema::table('whs_stock_reservations', function (Blueprint $table) {
+                $table->unsignedInteger('version')->default(1);
             });
+        }
+
         }
 
         if (!Schema::hasTable('whs_stock_dispatches')) {
