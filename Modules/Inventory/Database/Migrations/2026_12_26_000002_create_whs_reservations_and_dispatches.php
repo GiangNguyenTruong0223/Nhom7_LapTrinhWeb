@@ -16,6 +16,9 @@ return new class extends Migration
                 $table->unsignedBigInteger('warehouse_id')->index();
                 $table->unsignedBigInteger('product_id')->index();
                 $table->decimal('quantity', 15, 3);
+                $table->decimal('reserved_qty', 15, 3)->default(0);
+                $table->decimal('fulfilled_qty', 15, 3)->default(0);
+                $table->decimal('released_qty', 15, 3)->default(0);
                 $table->string('status', 32)->default('RESERVED')->index();
                 $table->string('idempotency_key')->nullable()->unique();
                 $table->timestamps();

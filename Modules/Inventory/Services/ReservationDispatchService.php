@@ -9,10 +9,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Modules\Inventory\Services\Concerns\HasDriverSafePrimaryKey;
 use RuntimeException;
 
 class ReservationDispatchService
 {
+    use HasDriverSafePrimaryKey;
+
     public function availableQty(string $warehouseId, string $locationId, string $sku): int
     {
         $hasDispatchIdCol = Schema::hasColumn('whs_stock_movements', 'dispatch_id');
@@ -158,14 +161,22 @@ class ReservationDispatchService
             }
 
             $id = (string) Str::uuid();
+            $productId = $this->resolveProductIdForTable(
+                'whs_stock_reservations',
+                $normalized['sku'],
+                $driver
+            );
+
             $record = [
                 'id' => $id,
                 'source_module' => $normalized['source_module'],
                 'source_id' => $normalized['source_id'],
-                'warehouse_id' => $normalized['warehouse_id'],
+                'warehouse_id' => $this->normalizeWarehouseIdForTable('whs_stock_reservations', $normalized['warehouse_id'], $driver),
                 'location_id' => $normalized['location_id'],
                 'sku' => $normalized['sku'],
+                'product_id' => $productId,
                 'uom' => $normalized['uom'],
+                'quantity' => $qty,
                 'reserved_qty' => $qty,
                 'fulfilled_qty' => 0,
                 'released_qty' => 0,
@@ -177,13 +188,75 @@ class ReservationDispatchService
                 'reserved_at' => now()->toDateTimeString(),
             ];
 
-            $resCols = Schema::getColumnListing('whs_stock_reservations');
-            $record = array_intersect_key($record, array_flip($resCols));
-
-            DB::table('whs_stock_reservations')->insert($record);
-
-            return $record;
+            return $this->insertAndHydrateId(
+                'whs_stock_reservations',
+                $record,
+                $id,
+                'reservation_code'
+            );
         });
+    }
+
+    private function normalizeWarehouseIdForTable(string $table, string $warehouseId, string $driver): int|string
+    {
+        if (is_numeric($warehouseId) && preg_match('/^[0-9]+$/', $warehouseId) === 1) {
+            return (int) $warehouseId;
+        }
+
+        if (!Schema::hasColumn($table, 'warehouse_id')) {
+            return $warehouseId;
+        }
+
+        if ($driver === 'mysql') {
+            $col = DB::selectOne("SHOW COLUMNS FROM `{$table}` WHERE Field = 'warehouse_id'");
+            if ($col && isset($col->Type) && preg_match('/int|decimal|float|double/i', (string) $col->Type) === 1) {
+                if (Schema::hasTable('whs_warehouses')) {
+                    $codeCol = Schema::hasColumn('whs_warehouses', 'code')
+                        ? 'code'
+                        : (Schema::hasColumn('whs_warehouses', 'warehouse_code') ? 'warehouse_code' : null);
+                    if ($codeCol !== null) {
+                        $foundId = DB::table('whs_warehouses')->where($codeCol, $warehouseId)->value('id');
+                        if ($foundId !== null && is_numeric($foundId)) {
+                            return (int) $foundId;
+                        }
+                    }
+                }
+                return 1;
+            }
+        }
+
+        return $warehouseId;
+    }
+
+    private function resolveProductIdForTable(string $table, string $sku, string $driver): int|string|null
+    {
+        if (!Schema::hasColumn($table, 'product_id')) {
+            return null;
+        }
+
+        foreach (['products', 'whs_products', 'catalog_products'] as $prodTable) {
+            if (!Schema::hasTable($prodTable)) {
+                continue;
+            }
+            $codeCol = Schema::hasColumn($prodTable, 'sku')
+                ? 'sku'
+                : (Schema::hasColumn($prodTable, 'code') ? 'code' : null);
+            if ($codeCol !== null) {
+                $found = DB::table($prodTable)->where($codeCol, $sku)->value('id');
+                if ($found !== null) {
+                    return is_numeric($found) ? (int) $found : (string) $found;
+                }
+            }
+        }
+
+        if ($driver === 'mysql') {
+            $col = DB::selectOne("SHOW COLUMNS FROM `{$table}` WHERE Field = 'product_id'");
+            if ($col && isset($col->Type) && preg_match('/int|decimal|float|double/i', (string) $col->Type) === 1) {
+                return 1;
+            }
+        }
+
+        return $sku;
     }
 
     public function dispatch(
@@ -267,13 +340,24 @@ class ReservationDispatchService
                 'dispatched_by' => $normalizedActor,
                 'dispatched_at' => $now,
             ];
-            DB::table('whs_stock_dispatches')->insert($dispatchRecord);
+
+            $dispatchRecord = $this->insertAndHydrateId(
+                'whs_stock_dispatches',
+                $dispatchRecord,
+                $dispatchId,
+                'dispatch_code'
+            );
 
             if (Schema::hasColumn('whs_stock_movements', 'dispatch_id')) {
+                $movementDispatchId = $dispatchRecord['id'];
+                if ($driver === 'mysql' && is_numeric($movementDispatchId)) {
+                    $movementDispatchId = (int) $movementDispatchId;
+                }
+
                 DB::table('whs_stock_movements')->insert([
                     'id' => (string) Str::uuid(),
                     'receipt_line_id' => null,
-                    'dispatch_id' => $dispatchId,
+                    'dispatch_id' => $movementDispatchId,
                     'quantity_delta' => -$dispatchQty,
                     'created_at' => $now,
                 ]);
