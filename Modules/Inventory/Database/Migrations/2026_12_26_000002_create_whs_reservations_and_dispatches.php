@@ -21,13 +21,21 @@ return new class extends Migration
                 $table->decimal('released_qty', 15, 3)->default(0);
                 $table->string('status', 32)->default('RESERVED')->index();
                 $table->string('idempotency_key')->nullable()->unique();
+                $table->string('payload_hash', 64)->nullable();
                 $table->timestamps();
-            });        if (Schema::hasTable('whs_stock_reservations') && !Schema::hasColumn('whs_stock_reservations', 'version')) {
+            });
+        }
+
+        if (Schema::hasTable('whs_stock_reservations') && !Schema::hasColumn('whs_stock_reservations', 'version')) {
             Schema::table('whs_stock_reservations', function (Blueprint $table) {
                 $table->unsignedInteger('version')->default(1);
             });
         }
 
+        if (Schema::hasTable('whs_stock_reservations') && !Schema::hasColumn('whs_stock_reservations', 'payload_hash')) {
+            Schema::table('whs_stock_reservations', function (Blueprint $table) {
+                $table->string('payload_hash', 64)->nullable()->after('idempotency_key');
+            });
         }
 
         if (!Schema::hasTable('whs_stock_dispatches')) {
@@ -40,7 +48,14 @@ return new class extends Migration
                 $table->decimal('quantity', 15, 3);
                 $table->string('status', 32)->default('DISPATCHED')->index();
                 $table->string('idempotency_key')->nullable()->unique();
+                $table->string('payload_hash', 64)->nullable();
                 $table->timestamps();
+            });
+        }
+
+        if (Schema::hasTable('whs_stock_dispatches') && !Schema::hasColumn('whs_stock_dispatches', 'payload_hash')) {
+            Schema::table('whs_stock_dispatches', function (Blueprint $table) {
+                $table->string('payload_hash', 64)->nullable()->after('idempotency_key');
             });
         }
 
@@ -71,6 +86,18 @@ return new class extends Migration
                     $table->dropColumn('dispatch_id');
                 });
             }
+        }
+
+        if (Schema::hasTable('whs_stock_dispatches') && Schema::hasColumn('whs_stock_dispatches', 'payload_hash')) {
+            Schema::table('whs_stock_dispatches', function (Blueprint $table) {
+                $table->dropColumn('payload_hash');
+            });
+        }
+
+        if (Schema::hasTable('whs_stock_reservations') && Schema::hasColumn('whs_stock_reservations', 'payload_hash')) {
+            Schema::table('whs_stock_reservations', function (Blueprint $table) {
+                $table->dropColumn('payload_hash');
+            });
         }
 
         Schema::dropIfExists('whs_stock_dispatches');

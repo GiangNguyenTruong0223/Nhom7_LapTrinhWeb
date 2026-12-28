@@ -123,7 +123,13 @@ class ReservationDispatchService
             $existing = $existingQuery->first();
 
             if ($existing) {
-                if ($existing->payload_hash !== $hash) {
+                $existingHash = $existing->payload_hash ?? null;
+                if (
+                    Schema::hasColumn('whs_stock_reservations', 'payload_hash')
+                    && is_string($existingHash)
+                    && $existingHash !== ''
+                    && $existingHash !== $hash
+                ) {
                     throw new RuntimeException('Idempotency key reused with different payload.');
                 }
                 return (array) $existing;
@@ -259,6 +265,42 @@ class ReservationDispatchService
         return $sku;
     }
 
+    private function movementReceiptLineHasUniqueConstraint(string $driver): bool
+    {
+        if ($driver === 'sqlite') {
+            foreach (DB::select("PRAGMA index_list(`whs_stock_movements`)") as $idx) {
+                if ((int) ($idx->unique ?? 0) !== 1) {
+                    continue;
+                }
+                $idxName = (string) ($idx->name ?? '');
+                if ($idxName === '') {
+                    continue;
+                }
+                $cols = DB::select("PRAGMA index_info(`{$idxName}`)");
+                if (count($cols) === 1 && (($cols[0]->name ?? null) === 'receipt_line_id')) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if ($driver === 'mysql') {
+            $rows = DB::select("SHOW INDEX FROM `whs_stock_movements` WHERE Column_name = 'receipt_line_id' AND Non_unique = 0");
+            foreach ($rows as $row) {
+                $keyName = (string) ($row->Key_name ?? '');
+                if ($keyName === '') {
+                    continue;
+                }
+                $sameKeyRows = DB::select("SHOW INDEX FROM `whs_stock_movements` WHERE Key_name = ?", [$keyName]);
+                if (count($sameKeyRows) === 1) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private function resolveMovementReceiptLineId(object $reservation, string $driver): int|string|null
     {
         if (!Schema::hasColumn('whs_stock_movements', 'receipt_line_id')) {
@@ -284,6 +326,11 @@ class ReservationDispatchService
             return null;
         }
 
+        $hasSingleUnique = $this->movementReceiptLineHasUniqueConstraint($driver);
+        $usedIds = $hasSingleUnique
+            ? DB::table('whs_stock_movements')->whereNotNull('receipt_line_id')->pluck('receipt_line_id')->all()
+            : [];
+
         if (Schema::hasTable('whs_receipt_lines')) {
             $query = DB::table('whs_receipt_lines as l');
             if (Schema::hasTable('whs_receipts')) {
@@ -298,13 +345,20 @@ class ReservationDispatchService
             if (isset($reservation->sku) && Schema::hasColumn('whs_receipt_lines', 'sku')) {
                 $query->where('l.sku', $reservation->sku);
             }
+            if ($hasSingleUnique && $usedIds !== []) {
+                $query->whereNotIn('l.id', $usedIds);
+            }
 
             $lineId = $query->orderBy('l.id')->value('l.id');
             if ($lineId !== null) {
                 return is_numeric($lineId) ? (int) $lineId : (string) $lineId;
             }
 
-            $fallbackId = DB::table('whs_receipt_lines')->orderBy('id')->value('id');
+            $fallbackQuery = DB::table('whs_receipt_lines');
+            if ($hasSingleUnique && $usedIds !== []) {
+                $fallbackQuery->whereNotIn('id', $usedIds);
+            }
+            $fallbackId = $fallbackQuery->orderBy('id')->value('id');
             if ($fallbackId !== null) {
                 return is_numeric($fallbackId) ? (int) $fallbackId : (string) $fallbackId;
             }
@@ -357,7 +411,13 @@ class ReservationDispatchService
             $existing = $existingQuery->first();
 
             if ($existing) {
-                if ($existing->payload_hash !== $hash) {
+                $existingHash = $existing->payload_hash ?? null;
+                if (
+                    Schema::hasColumn('whs_stock_dispatches', 'payload_hash')
+                    && is_string($existingHash)
+                    && $existingHash !== ''
+                    && $existingHash !== $hash
+                ) {
                     throw new RuntimeException('Idempotency key reused with different payload.');
                 }
                 return (array) $existing;
