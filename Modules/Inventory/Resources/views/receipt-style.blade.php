@@ -144,4 +144,27 @@ body:has(#receiving)>header nav{gap:10px;font-size:12px;flex-wrap:wrap}
 #receiving input:not([type=radio]){font-size:16px}
 #receiving .extras .reason{flex-basis:100%}
 }
+#receiving .steps{flex-wrap:wrap}
+#receiving #helpButton{font-size:12px;padding:5px 10px}
+#receiving #resultPanel{margin-bottom:20px;border-left:5px solid #17ae93;padding:22px}
+#resultPanel h2{margin-top:10px}
+#resultPanel .pair{border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+#receiving #toast{position:fixed;z-index:99;bottom:18px;left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;padding:12px 20px;border-radius:12px;color:white;background:#126659;box-shadow:0 10px 32px #0003;pointer-events:none}
+#receiving .share{display:flex;height:7px;border-radius:6px;overflow:hidden;background:#e2953d;margin:10px 0 6px}
+#receiving .share i{background:#16b497}
+#receiving .splitText{font-size:12px;color:var(--muted)}
+#receiving #guideBox{max-width:min(94vw,530px);max-height:88vh;overflow:auto}
+#receiving #review{max-height:89vh;overflow:auto}
+#receiving #review .reviewLine{align-items:flex-start;flex-wrap:wrap;gap:4px}
+#receiving #review .reviewLine small{width:100%;font-weight:400}
+#receiving #count[aria-busy=true] #submitReceipt:before{content:"";width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:whspin .7s linear infinite}
+@keyframes whspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#receiving #count[aria-busy=true] #submitReceipt:before{animation:none}}
+@media(max-width:680px){
+#receiving .steps{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px}
+#receiving .steps li:before{display:none}
+#receiving .crumb a,#receiving .crumb span{display:none}
+#receiving .crumb{gap:7px}
+body>header>div,body>header nav{flex-wrap:wrap;gap:8px}
+}
 </style>

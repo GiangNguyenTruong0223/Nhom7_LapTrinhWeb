@@ -36,7 +36,17 @@
  #receiving #report[open] tr{break-inside:avoid}
 }
 </style>
-<div class="metrics" aria-label="Lọc dòng hàng">
+<section class="panel" hidden id="resultPanel" aria-labelledby="resultTitle" tabindex="-1">
+    <span class="badge good">Đã đối soát</span>
+    <h2 id="resultTitle">Kết quả nhận hàng</h2>
+    <p>Mã phiếu <b id="receiptCode"></b></p>
+    <div id="resultLines"></div>
+    <div class="tools">
+        <button type="button" class="secondary" id="copyCode">Sao chép mã phiếu</button>
+        <button type="button" id="openSaved">Xem phiếu đã lưu</button>
+    </div>
+</section>
+<div class="metrics"  aria-label="Lọc dòng hàng">
     @foreach([['all','Tất cả dòng','box','#648aff'],['ok','Khớp số lượng','check','#16af87'],['diff','Có chênh lệch','swap','#ef9833'],['todo','Cần kiểm tra','list','#a07bea']] as [$key,$label,$icon,$color])
         <button type="button" data-state="{{ $key }}" style="--tone:{{ $color }}" aria-pressed="{{ $loop->first?'true':'false' }}">
             <svg><use href="#{{ $icon }}"/></svg><span><small>{{ $label }}</small><b>0</b></span>

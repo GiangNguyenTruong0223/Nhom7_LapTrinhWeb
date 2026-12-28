@@ -16,12 +16,12 @@
 @endphp
 @include('inventory::receipt-shell')
 <div id="receiving">
-    <div class="crumb"><a href="/">Ứng dụng</a> <span>›</span> Tồn kho <span>›</span> <b>Nhận hàng</b><button class="secondary" id="colorMode" type="button">Bật sáng</button></div>
+    <div class="crumb"><a href="/">Ứng dụng</a> <span>›</span> Tồn kho <span>›</span> <b>Nhận hàng</b><button class="secondary" id="colorMode" type="button">Bật sáng</button><button class="secondary" id="helpButton" type="button">Trợ giúp</button></div>
     <div class="heading">
         <h1>Nhận hàng</h1>
         @if(!$receipt)
         <ol class="steps" aria-label="Tiến độ nhận hàng">
-            @foreach(['Chứng từ','Kiểm nhận','Xác nhận'] as $stage)
+            @foreach(['Chứng từ','Kiểm nhận','Xác nhận','Kết quả'] as $stage)
                 <li class="{{ $loop->iteration===($draft?2:1) ? 'current' : ($loop->first && $draft?'past':'') }}"><b>{{ $loop->iteration }}</b>{{ $stage }}</li>
             @endforeach
         </ol>
@@ -78,14 +78,15 @@
             <p><b>01 · Chọn chứng từ</b>Xác minh nguồn, kho và vị trí nhận.</p>
             <p><b>02 · Kiểm nhận từng dòng</b>Đếm hàng, kiểm tra lô và ghi rõ lý do nếu số lượng chênh lệch.</p>
             <p><b>03 · Xác nhận nhập kho</b>Chỉ lượng hàng đạt yêu cầu được ghi tăng tồn kho.</p>
+            <p><b>04 · Lưu mã phiếu</b>Dùng mã phiếu để xem lại kết quả và đối chiếu sau khi nhận.</p>
         </aside>
     </section>
     @if($receipt)
         <section class="panel pad" id="historyPanel">
             <span class="badge good">Đã xác nhận</span><h2>Phiếu đã nhận</h2>
-            <p>{{ $receipt->id }} · {{ $receipt->confirmed_at }} UTC</p>
+            <p>Mã phiếu {{ $receipt->id }} · {{ $receipt->confirmed_at }} UTC</p>
             @foreach($lines as $row)
-                <article><h3>{{ $row->sku }} · {{ $row->uom }}</h3>
+                <article><h3>Dòng {{ $row->source_line_id }} · {{ $row->sku }} · {{ $row->uom }}</h3>
                     <p>Dự kiến {{ $row->expected_qty }} · Thực nhận {{ $row->received_qty }} · Chấp nhận {{ $row->accepted_qty }} · Từ chối {{ $row->rejected_qty }}</p>
                     <p>Lô {{ $row->lot ?? '—' }} · Hạn dùng {{ $row->expiry ?? '—' }} · Lý do {{ $row->reason ?? '—' }}</p>
                 </article>
@@ -94,6 +95,15 @@
     @elseif($draft)
         @include('inventory::receipt-count')
     @endif
+    <dialog id="guideBox" aria-labelledby="helpTitle">
+        <h2 id="helpTitle">Hướng dẫn nhận hàng</h2>
+        <p><b>1 · Tra cứu.</b> Dùng thông tin từ chứng từ được cấp. Mã sự kiện xác định lần giao. Để xem lại phiếu đã ghi, chọn Tra cứu phiếu và nhập mã phiếu nhận.</p>
+        <p><b>2 · Kiểm đếm.</b> Bấm / và nhập SKU, nhấn Enter để tới dòng hàng. Chỉ nhập số nguyên theo đơn vị trên phiếu. Ví dụ nhận 9, đạt 8 thì từ chối 1. Ghi lý do khi có chênh lệch.</p>
+        <p><b>3 · Đối chiếu.</b> Bấm Kiểm tra phiếu để xem tất cả dòng. Lưu nháp chỉ giữ dữ liệu trong trang đang mở.</p>
+        <p><b>4 · Kết quả.</b> Lưu mã phiếu để tra cứu. Nếu mất phản hồi, gửi lại cùng yêu cầu. Không tạo lần nhận khác để thử lại.</p>
+        <form method="dialog"><button>Đã hiểu</button></form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
     <noscript>Hãy bật JavaScript để tra cứu và xác nhận phiếu.</noscript>
 </div>
 @include('inventory::receipt-script')

@@ -1,5 +1,14 @@
 <script>
 (() => {
+    const toast = document.getElementById('toast');
+    let timer;
+    function notifyUser(text) {
+        clearTimeout(timer);
+        toast.textContent = text;
+        toast.hidden = false;
+        timer = setTimeout(() => toast.hidden = true, 3400);
+    }
+    document.getElementById('helpButton').onclick = () => document.getElementById('guideBox').showModal();
     const lookup = document.getElementById('lookup');
     const panel = document.getElementById('countPanel');
     const mode = () => {
@@ -172,6 +181,19 @@
             group.className = 'group';
             ['Dự kiến','Thực nhận','Từ chối','Chấp nhận'].forEach((label,i) =>
                 pair(group,label,number(values[i]) + ' ' + unit,i===3 ? 'pair net' : 'pair'));
+            if (values[1] > 0n) {
+                const ratio = Number((values[3] * 1000n + values[1] / 2n) / values[1]) / 10;
+                const chart = document.createElement('div');
+                chart.className = 'share';
+                const bar = document.createElement('i');
+                bar.style.width = ratio + '%';
+                chart.append(bar);
+                const caption = document.createElement('div');
+                caption.className = 'splitText';
+                caption.textContent = 'Đạt ' + number(ratio) + '% · Từ chối ' +
+                    number(Math.round((100 - ratio) * 10) / 10) + '% trên lượng thực nhận';
+                group.append(chart, caption);
+            }
             container.append(group);
         }
         refreshStates();
@@ -191,6 +213,16 @@
     recalculate();
     submit.disabled = false;
     showSection(0);
+    const stages = document.querySelectorAll('.steps li');
+    function stage(n) {
+        stages.forEach((step,i) => {
+            step.className = i < n ? 'past' : i === n ? 'current' : '';
+            if (i === n) step.setAttribute('aria-current','step');
+            else step.removeAttribute('aria-current');
+        });
+    }
+    stage(1);
+    review.onclose = () => { if (!busy && !complete && !retryBody) stage(1); };
     back.onclick = () => review.close();
     post.onclick = () => {
         review.close();
@@ -225,6 +257,15 @@
             details.replaceChildren();
             rows.forEach((row, i) => pair(details, row.dataset.sku + ' · Dòng ' + row.dataset.line,
                 number(lines[i].accepted_qty) + ' ' + row.dataset.uom, 'reviewLine'));
+            rows.forEach((row,i) => {
+                const data = lines[i];
+                const info = document.createElement('small');
+                info.textContent = 'Dự kiến ' + row.dataset.expected + ' · Thực nhận ' + data.received_qty +
+                    ' · Từ chối ' + data.rejected_qty + (data.lot ? ' · Lô ' + data.lot : '') +
+                    (data.expiry ? ' · Hạn ' + data.expiry : '') + (data.reason ? ' · ' + data.reason : '');
+                details.children[i].append(info);
+            });
+            stage(2);
             review.showModal();
             return;
         }
@@ -233,6 +274,8 @@
     async function send() {
         if (busy || complete || panel.hidden) return;
         if (!retryBody) retryBody = JSON.stringify({...reference, lines:rows.map(row => read(row))});
+        form.setAttribute('aria-busy','true');
+        el('openReport').disabled = el('csv').disabled = true;
         busy = true;
         lockTools(true);
         switchDoc.disabled = true;
@@ -260,25 +303,64 @@
                 || typeof result.replayed !== 'boolean' || !Array.isArray(result.lines)) {
                 throw new Error('Unexpected confirmation result');
             }
+            if (!result.event_id || result.source_module !== reference.source_module ||
+                result.source_id !== reference.source_id || result.source_version !== reference.source_version ||
+                result.warehouse_id !== reference.warehouse_id || result.location_id !== reference.location_id) {
+                throw new Error('Receipt source mismatch');
+            }
+            const posted = new Map(result.lines.map(item => [item.source_line_id,item]));
+            if (posted.size !== rows.length || result.lines.length !== rows.length ||
+                !rows.every(row => {
+                    const item = posted.get(row.dataset.line);
+                    const line = read(row,false);
+                    return item && line && item.sku === row.dataset.sku && item.uom === row.dataset.uom &&
+                        ['received_qty','accepted_qty','rejected_qty'].every(key => Number(item[key]) === line[key] && item[key] != null) &&
+                        (line.accepted_qty > 0 ? !!item.movement_id : item.movement_id === null);
+                })) throw new Error('Unverified receipt lines');
             complete = true;
             feedback.className = 'success';
             feedback.textContent = (result.replayed ? 'Phiếu đã xác nhận trước đó. Không ghi tăng lần nữa. ' :
                 'Đã xác nhận nhận hàng. ') + 'Mã phiếu ' + result.receipt_id;
-            const steps = document.querySelectorAll('.steps li');
-            steps[1].className = 'past';
-            steps[2].className = 'current';
+            stage(3);
+            snapshot = null;
+            el('toolNote').textContent = 'Phiếu đã ghi kho. Bạn có thể in hoặc xuất bảng đối chiếu.';
+            ['saveDraft','restoreDraft','nextRow'].forEach(id => el(id).hidden = true);
+            el('receiptCode').textContent = result.receipt_id;
+            el('resultTitle').textContent = result.replayed ? 'Đã tìm thấy phiếu cũ · Không ghi tăng lần nữa' : 'Đã xác nhận phiếu nhập';
+            result.lines.forEach(item => pair(el('resultLines'), item.sku + ' · Dòng ' + item.source_line_id,
+                item.movement_id ? '+' + item.accepted_qty + ' ' + item.uom + ' · ' + item.movement_id : 'Không phát sinh biến động'));
+            el('resultPanel').hidden = false;
+            notifyUser('Đã đối chiếu kết quả với phiếu nhận.');
+            el('resultPanel').focus();
+            el('copyCode').onclick = async () => {
+                try {
+                    await navigator.clipboard.writeText(result.receipt_id);
+                    notifyUser('Đã sao chép mã phiếu.');
+                } catch { window.prompt('Sao chép mã phiếu', result.receipt_id); }
+            };
+            el('openSaved').onclick = () => {
+                lookup.elements.mode.value = 'receipt';
+                mode();
+                lookup.elements.receipt_id.value = result.receipt_id;
+                lookup.requestSubmit();
+            };
             submit.hidden = true;
             document.getElementById('diffNote').hidden = true;
             document.querySelector('.summary small').hidden = true;
-            feedback.focus();
+            feedback.hidden = true;
+
         } catch {
             feedback.textContent = uncertain;
         } finally {
+            form.setAttribute('aria-busy','false');
+            el('openReport').disabled = el('csv').disabled = false;
+            if (!complete && !retryBody) stage(1);
             clearTimeout(timeout);
             busy = lookup.inert = false;
             fields.disabled = complete || !!retryBody;
             switchDoc.disabled = !complete && !!retryBody;
             lockTools(fields.disabled);
+            if (!complete) feedback.focus();
             submit.disabled = complete;
             showSection(0);
             submit.textContent = complete ? 'Đã xác nhận' :

@@ -60,11 +60,17 @@
         read(row);
     };
     const controls = Array.from(fields.querySelectorAll('input'));
+    window.addEventListener('beforeunload', e => {
+        if (complete || panel.hidden || !controls.some(input => input.value !== '')) return;
+        e.preventDefault();
+        e.returnValue = '';
+    });
     function lockTools(locked) {
         el('saveDraft').disabled = el('nextRow').disabled = locked;
         el('restoreDraft').disabled = locked || !snapshot;
     }
     el('saveDraft').onclick = () => {
+        notifyUser('Đã lưu nháp trong trang hiện tại.');
         snapshot = controls.map(input => input.value);
         lockTools(false);
         noteTool('Đã lưu nháp lúc ' + new Date().toLocaleTimeString('vi-VN') + ' trong trang này. Tải lại sẽ mất bản nháp.');
@@ -77,6 +83,7 @@
         filter.value = '';
         choose('all');
         feedback.textContent = '';
+        notifyUser('Đã khôi phục bản nháp.');
         noteTool('Đã khôi phục bản nháp. Chưa ghi kho.');
     };
     const headings = ['Dòng','SKU','ĐVT','Dự kiến','Thực nhận','Chấp nhận','Từ chối','Lệch','Lô','Hạn dùng','Trạng thái','Lý do'];

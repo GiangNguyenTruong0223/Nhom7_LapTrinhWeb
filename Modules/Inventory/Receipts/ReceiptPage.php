@@ -68,10 +68,13 @@ final class ReceiptPage
                 }
                 $lines = $record['lines'] ?? [];
                 abort_unless(is_array($lines) && array_is_list($lines) && $lines, 409);
+                $seen = [];
                 foreach ($lines as $line) {
                     foreach (['source_line_id','sku','uom'] as $field) {
                         abort_unless(is_string($line[$field] ?? null) && filled($line[$field]), 409);
                     }
+                    abort_if(isset($seen[$line['source_line_id']]), 409);
+                    $seen[$line['source_line_id']] = true;
                     foreach (['lot_required','expiry_required','serial_required'] as $flag) {
                         abort_unless(is_bool($line[$flag] ?? null), 409);
                     }

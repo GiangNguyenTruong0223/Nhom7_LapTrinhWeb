@@ -86,6 +86,23 @@ try {
         }
     };
     $app->instance(ReceiptSource::class, $source);
+    // Optional Playwright transport. No listening socket or test endpoint in the app.
+    if ($memory && in_array('--browser-stdio', $argv, true)) {
+        echo "READY\n";
+        while (($message = fgets(STDIN)) !== false) {
+            [$path, $values] = json_decode($message, true, 512, JSON_THROW_ON_ERROR);
+            if ($path === 'ledger') {
+                $movements = DB::table('whs_stock_movements');
+                echo json_encode([DB::table('whs_receipts')->count(), $movements->count(),
+                    (int)$movements->sum('quantity_delta')])."\n";
+                continue;
+            }
+            if (!in_array($path, ['', '/lookup', '/confirm'], true)) throw new RuntimeException('Bad path');
+            $response = $call($owner, $path, $values);
+            echo json_encode([$response->getStatusCode(), $response->getContent()], JSON_THROW_ON_ERROR)."\n";
+        }
+        return;
+    }
     $query = ['mode'=>'source','source_module'=>'Fixture','source_id'=>'PO-17','source_version'=>'2',
         'warehouse_id'=>'W1','location_id'=>'A-03','source_event_id'=>'D-01'];
     $lookup = fn($changes=[])=>$call($owner,'/lookup',array_replace($query,$changes));
@@ -98,6 +115,9 @@ try {
     $preview = $lookup();
     verifyUI($preview->isOk() && str_contains($preview->getContent(),'SKU-017')
         && str_contains($preview->getContent(),'name="expiry"'), 'render verified SKU and expiry');
+    verifyUI(str_contains($preview->getContent(),'id="resultPanel"') &&
+        str_contains($preview->getContent(),'id="review"'), 'review and result views');
+    verifyUI(str_contains($preview->headers->get('Cache-Control'),'no-store'), 'receipt preview not cached');
     $draft = $preview->getOriginalContent()->getData()['draft'];
     $payload = $draft + ['lines'=>[['source_line_id'=>'01','received_qty'=>9,'accepted_qty'=>8,
         'rejected_qty'=>1,'reason'=>'Thiếu 1, hỏng 1','lot'=>'LOT-17','expiry'=>'2028-01-01']]];
@@ -119,6 +139,7 @@ try {
     $history = fn()=>$call($owner,'/lookup',['mode'=>'receipt','receipt_id'=>$id]);
     $view = $history();
     verifyUI($view->isOk() && str_contains($view->getContent(),'LOT-17') && str_contains($view->getContent(),$id), 'receipt history');
+    verifyUI(str_contains($view->getContent(),'Dòng 01') && !str_contains($view->getContent(),'id="submitReceipt"'), 'read-only saved receipt');
     $source->allowed = false;
     $hidden = $history();
     verifyUI($hidden->getStatusCode()===404 && !str_contains($hidden->getContent(),'LOT-17'), 'history hidden after revocation');
