@@ -68,6 +68,19 @@ return new class extends Migration
 
     public function down(): void
     {
+        $allowDestructive = filter_var(env('WHS_ALLOW_DESTRUCTIVE_ROLLBACK', false), FILTER_VALIDATE_BOOLEAN);
+
+        if (!$allowDestructive) {
+            $resCount = Schema::hasTable('whs_stock_reservations') ? DB::table('whs_stock_reservations')->count() : 0;
+            $dispCount = Schema::hasTable('whs_stock_dispatches') ? DB::table('whs_stock_dispatches')->count() : 0;
+
+            if ($resCount > 0 || $dispCount > 0) {
+                throw new \RuntimeException(
+                    "Refusing to rollback whs_stock_reservations ({$resCount}) or whs_stock_dispatches ({$dispCount}) with existing data. Set WHS_ALLOW_DESTRUCTIVE_ROLLBACK=true for recovery rollback."
+                );
+            }
+        }
+
         if (Schema::hasTable('whs_stock_movements')) {
             $driver = Schema::getConnection()->getDriverName();
 
