@@ -55,11 +55,25 @@ final class ReceiptService
                     'receipt_id'=>$id, 'request_id'=>$d['request_id'],
                     'source_event_id'=>$d['source_event_id'] ?? null, 'event_id'=>(string) Str::uuid(),
                 ]);
+                // Legacy path is retained for INV-02 databases before upgrade / after recovery.
+                $shared = \Illuminate\Support\Facades\Schema::hasColumn('whs_stock_movements', 'operation_id');
+                if ($shared) {
+                    DB::table('whs_stock_operations')->insert([
+                        'operation_id'=>$id, 'source_type'=>'receipt', 'source_id'=>$id,
+                        'idempotency_key'=>$d['idempotency_key'], 'payload_hash'=>$hash,
+                    ]);
+                }
                 foreach ($lines as $line) {
                     $lineId = (string) Str::uuid();
                     DB::table('whs_receipt_lines')->insert($line + ['id'=>$lineId, 'receipt_id'=>$id]);
                     if ($line['accepted_qty'] > 0) {
-                        DB::table('whs_stock_movements')->insert([
+                        $metadata = $shared ? [
+                            'operation_id'=>$id, 'source_type'=>'receipt', 'source_line_id'=>$lineId,
+                            'movement_type'=>'receipt_in', 'stock_bucket'=>'on_hand',
+                            'sku'=>$line['sku'], 'uom'=>$line['uom'],
+                            'warehouse_id'=>$reference['warehouse_id'], 'location_id'=>$reference['location_id'],
+                        ] : [];
+                        DB::table('whs_stock_movements')->insert($metadata + [
                             'id'=>(string) Str::uuid(), 'receipt_line_id'=>$lineId,
                             'quantity_delta'=>$line['accepted_qty'], 'posted_at'=>$time,
                         ]);
@@ -103,7 +117,8 @@ final class ReceiptService
         abort_if(!$receipt, 409, 'Missing confirmation reference');
         $lines = DB::table('whs_receipt_lines')->useWritePdo()->where('receipt_id', $id)
             ->leftJoin('whs_stock_movements as m', 'm.receipt_line_id', '=', 'whs_receipt_lines.id')
-            ->orderBy('source_line_id')->get(['source_line_id','sku','uom','expected_qty','lot','expiry','received_qty','accepted_qty','rejected_qty','reason','m.id as movement_id']);
+            ->orderBy('whs_receipt_lines.source_line_id')
+            ->get(['whs_receipt_lines.source_line_id','whs_receipt_lines.sku','whs_receipt_lines.uom','expected_qty','lot','expiry','received_qty','accepted_qty','rejected_qty','reason','m.id as movement_id']);
         return (array) $receipt + ['request_id'=>$requestId, 'receipt_id'=>$id, 'status'=>'confirmed', 'replayed'=>$replay, 'lines'=>$lines->all()];
     }
 

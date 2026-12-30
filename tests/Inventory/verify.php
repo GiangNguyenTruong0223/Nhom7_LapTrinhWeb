@@ -57,6 +57,7 @@ if ($memory) {
     }
     $migration->up();
     $results->up();
+    (require base_path('Modules/Inventory/Database/Migrations/2026_12_30_000001_share_stock_ledger.php'))->up();
 }
 DB::beginTransaction();
 try {
@@ -130,6 +131,7 @@ try {
     }
     deniedReceipt(409,fn()=>$submit(['source_event_id'=>'UNKNOWN']), 'unresolved source event');
     expectReceipt($counts()===$start, 'unresolved event writes nothing');
+    $opCount = DB::table('whs_stock_operations')->count();
     $fail = true;
     DB::listen(function ($query) use (&$fail) {
         if ($fail && str_contains(strtolower($query->sql),'insert into') && str_contains($query->sql,'whs_stock_movements')) {
@@ -144,6 +146,7 @@ try {
         if ($e->getMessage() !== 'injected movement failure') throw $e;
     }
     expectReceipt(!$fail && $counts()===$start,'rollback after movement');
+    expectReceipt(DB::table('whs_stock_operations')->count()===$opCount, 'operation rolled back');
     $first = $submit();
     $id = $first['receipt_id'];
     $movement = DB::table('whs_stock_movements as m')
