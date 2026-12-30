@@ -791,3 +791,36 @@ P §6, W §3–5, §6 MF-01 và §9. Giang ưu tiên tra policy giáo viên. Ch�
 | G0-05 | Ai được lập, xác nhận, hủy và duyệt theo từng kho hoặc vị trí? | Phạm vi bản ghi, T06 | Pending |
 
 **Điểm phối hợp với Purchase và Giang** Xác nhận nguồn cấp ID lần giao, cơ chế nhận từng phần, kiểm tra version, kênh trả kết quả và cách đối soát khi mất phản hồi. Xác nhận nơi ghi nhận hàng hỏng theo cấu hình. Chỉ chuyển sang INV-02 khi G0 và thiết kế được duyệt.
+
+## 10. Sổ biến động dùng chung · Bản đề xuất để review
+
+Tú Huyên phụ trách schema, nâng cấp và hồi quy receipt. Hà xác nhận ánh xạ operation cho MF-03. Giang review và quyết định tích hợp. Căn cứ là hướng dẫn của Giang tại PR #7, WHS-FR/MF/AC-01, 03, 04 và bảng đối chiếu nguồn Odoo 18 tại [REQUIREMENTS.md](REQUIREMENTS.md#L232). Đây là bản đề xuất, chưa phê duyệt merge.
+
+### Truy vết và chống trùng
+
+- Giữ một sổ số lượng duy nhất là whs_stock_movements. whs_stock_operations chỉ giữ chứng từ, mã thao tác, khóa chống trùng và hash, không chứa số lượng. Không thêm API, quyền, job hoặc bảng số dư. Giữ nguyên xác minh phía server của INV-02.
+- Nối hai bảng qua operation_id và source_type. Với receipt, operation_id và source_id đều là UUID phiếu, source_line_id là UUID dòng receipt. Qua whs_receipts lấy nguồn và version, qua whs_receipt_lines lấy mã dòng nguồn ngoài, lô và hạn dùng. Giữ receipt_line_id duy nhất và bắt buộc cho receipt, để NULL cho nghiệp vụ khác.
+- Một phiếu receipt bị từ chối toàn bộ có bản ghi thao tác nhưng không tạo movement. Một dòng có lượng chấp nhận dương ghi đúng lượng đó. Các bộ kiểm thử nguồn dùng fixture, chưa tích hợp Purchase.
+- Đề xuất khóa duy nhất (source_type, idempotency_key) trên thao tác. Mỗi dòng có thể có nhiều vế, mỗi (operation_id, source_line_id, movement_type) chỉ ghi một lần. SKU, ID kho, vị trí và dòng tối đa 100 ký tự, UoM 32, khóa 160. MF-03 cần kiểm tra giới hạn SKU 64 ở đầu vào, không cắt chuỗi. Chốt quy tắc hoa/thường của ID trước khi tích hợp thêm module vì collation MySQL và SQLite có thể khác nhau.
+- INV-02 tiếp tục kiểm tra quyền trước khi replay. Cùng khóa và payload trả kết quả cũ, khác nội dung trả 409. Với transfer và adjustment, ràng buộc unique chỉ chặn ghi trùng. Service chủ quản còn phải so hash nghiệp vụ chuẩn hóa, trả lại kết quả cũ khi khớp và trả 409 khi khác. Không dùng request ID thay định danh thao tác. Chưa thử cạnh tranh đồng thời.
+
+### Mapping đề nghị Hà và Giang xác nhận
+
+| Thao tác | Vế giảm | Vế tăng |
+|---|---|---|
+| Xuất chuyển | dispatch_out tại nguồn | transit_in vào in_transit |
+| Nhận từng phần | transit_out từ in_transit | receive_in tại đích |
+| Nhập | Không có | receipt_in theo lượng đạt |
+| Điều chỉnh sau duyệt | adjustment âm nếu giảm | adjustment dương nếu tăng |
+
+Mỗi lần xuất hoặc nhận một phần có UUID operation riêng và khóa ổn định khi thử lại. Cùng source_id của phiếu chuyển và source_line_id của dòng xuyên suốt các lần. Hai vế cùng thao tác, SKU, UoM, trị tuyệt đối và transaction. Dòng in_transit không gắn ID kho hay vị trí vật lý. Ví dụ xuất 5 rồi nhận 2 và 1, nguồn giảm 5, đích tăng 3, đang chuyển còn 2. Chỉ tổng hợp on_hand theo SKU, kho, vị trí và UoM khi tính tồn vật lý. Tồn khả dụng còn phụ thuộc giữ chỗ và các hạn chế khác.
+
+Dùng BIGINT có dấu theo UoM nguồn. Chưa quy đổi hoặc làm tròn. Service nghiệp vụ phải kiểm quyền, khóa nguồn, kiểm tra còn đủ hàng và không tạo tồn âm. Ràng buộc từng dòng không thể bảo đảm cân hai vế, hạn mức nhận hoặc quyền duyệt. MF-04 chỉ ghi sau khi duyệt. Hủy sau xuất chưa chứng minh hàng đã quay về nên chưa tạo movement hoàn. Không coi các fixture MF-03/MF-04 là tích hợp production.
+
+### Nâng cấp và khôi phục
+
+1. Mốc kiểm tra là main 86684dc. Chỉ dùng schema chuẩn INV-02 trên MySQL 8.0.16+ InnoDB hoặc SQLite bật foreign keys. Dừng ghi kể cả worker, sao lưu nhất quán, thử khôi phục bản sao. Rà trigger, view, FK phụ thuộc, index tùy chỉnh và dung lượng đủ cho bảng tạm. Không chạy online.
+2. Không sửa hai migration cũ. Từ bản đã có receipt, chạy migration 2026_12_30_000001_share_stock_ledger.php qua Artisan. Đối soát số lượng trước DDL, dựng bảng tạm, sao chép dữ liệu, so số dòng, ID, FK, thời điểm và lượng rồi đổi tên. MySQL dùng RENAME TABLE nguyên tử cho bước đổi tên, không phải toàn bộ quá trình DDL.
+3. So lại snapshot receipt, dòng, kết quả, movement và tổng theo kho/đơn vị trước khi bật ghi. Nếu lỗi giữa DDL, giữ ngừng ghi, kiểm tra migrations, whs_movement_stage, whs_movement_previous và whs_stock_operations. Không xóa thủ công hoặc ép chạy lại. Khôi phục cả bản sao đã kiểm chứng trong môi trường riêng và đối chiếu trước khi chuyển lại.
+4. Chỉ rollback khi migration này là bước cuối, còn duy nhất dữ liệu receipt có thể dựng lại. Khôi phục code INV-02 sau khi schema cũ đã trở lại. Nếu có transfer/adjustment, down từ chối để tránh mất dữ liệu. Khi đó giữ schema và sửa tiến, không phục hồi bản cũ đè giao dịch phát sinh.
+5. Kiểm thử bằng tests/Inventory/verify_ledger.php trong DB riêng trống tên ledger_test_* hoặc --sqlite. Script dựng bản cũ, tạo receipt bằng service, nâng cấp, kiểm tra replay/conflict, down/up có dữ liệu và từ chối rollback mất dữ liệu. Không chạy Artisan migrate trên DB này trước. Dùng DB khác đã migrate đầy đủ cho tests/Inventory/verify.php.
