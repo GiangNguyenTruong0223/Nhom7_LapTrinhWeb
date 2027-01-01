@@ -12,11 +12,11 @@ return new class extends Migration {
             Schema::create('whs_transfers', function (Blueprint $table) {
                 $table->string('id', 64)->primary();
                 $table->string('transfer_ref', 64);
-                $table->string('source_warehouse_id', 64);
-                $table->string('source_location_id', 64);
-                $table->string('dest_warehouse_id', 64);
-                $table->string('dest_location_id', 64);
-                $table->string('status', 32); // draft | in_transit | partially_received | completed | reversed
+                $table->string('source_warehouse_id', 100);
+                $table->string('source_location_id', 100);
+                $table->string('dest_warehouse_id', 100);
+                $table->string('dest_location_id', 100);
+                $table->string('status', 32); // draft | in_transit | partially_received | completed
                 $table->unsignedInteger('version')->default(1);
                 $table->string('business_key', 160)->unique();
                 $table->string('idempotency_key', 160)->unique();
@@ -37,11 +37,11 @@ return new class extends Migration {
             Schema::create('whs_transfer_lines', function (Blueprint $table) {
                 $table->string('id', 64)->primary();
                 $table->string('transfer_id', 64);
-                $table->string('sku_id', 64);
-                $table->string('uom', 16);
-                $table->decimal('dispatched_qty', 18, 4)->default(0);
-                $table->decimal('received_qty', 18, 4)->default(0);
-                $table->decimal('discrepancy_qty', 18, 4)->default(0);
+                $table->string('sku_id', 100);
+                $table->string('uom', 32);
+                $table->bigInteger('dispatched_qty')->default(0);
+                $table->bigInteger('received_qty')->default(0);
+                $table->bigInteger('discrepancy_qty')->default(0);
                 $table->string('reconciliation_status', 32)->nullable(); // pending_reconciliation | resolved
                 $table->timestamps();
 
@@ -59,10 +59,10 @@ return new class extends Migration {
                 $table->string('transfer_id', 64);
                 $table->string('transfer_line_id', 64)->nullable();
                 $table->string('leg', 32); // source_out | in_transit_in | in_transit_out | dest_in | reversal_in_transit | reversal_source
-                $table->string('warehouse_id', 64);
-                $table->string('location_id', 64);
-                $table->string('sku_id', 64);
-                $table->decimal('qty_delta', 18, 4);
+                $table->string('warehouse_id', 100);
+                $table->string('location_id', 100);
+                $table->string('sku_id', 100);
+                $table->bigInteger('qty_delta');
                 $table->string('idempotency_key', 160);
                 $table->string('reference_movement_id', 64)->nullable();
                 $table->string('performed_by', 64);

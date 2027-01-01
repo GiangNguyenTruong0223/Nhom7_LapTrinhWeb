@@ -19,6 +19,7 @@ return new class extends Migration {
             $table->string('idempotency_key', 160);
             $table->char('content_hash', 64);
             $table->longText('response_json');
+            $table->string('performed_by', 64);
             $table->timestamps();
 
             $table->unique(

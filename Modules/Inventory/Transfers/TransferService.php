@@ -3,10 +3,9 @@
 namespace Modules\Inventory\Transfers;
 
 use App\Models\User;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class TransferService
@@ -19,7 +18,6 @@ final class TransferService
 
         $d = $this->validateDispatchInput($input);
         $this->assertDifferentLegs($d);
-        $this->assertSupportedConfig($d['lines']);
 
         $this->source->authorizeLeg($actor, 'source', $d['source_warehouse_id'], $d['source_location_id']);
         $this->source->authorizeLeg($actor, 'destination', $d['dest_warehouse_id'], $d['dest_location_id']);
@@ -33,11 +31,15 @@ final class TransferService
             }
         }
 
-        $payload = $d;
-        unset($payload['idempotency_key'], $payload['request_id'], $payload['source_event_id']);
+        // Chỉ hash trường nghiệp vụ đã chuẩn hóa: đổi thứ tự dòng hay 10/"10" vẫn là cùng payload.
+        $payload = array_intersect_key($d, array_flip([
+            'transfer_ref', 'source_warehouse_id', 'source_location_id',
+            'dest_warehouse_id', 'dest_location_id', 'business_key', 'lines',
+        ]));
+        ksort($payload);
         $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($actor, $d, $hash): array {
+        $work = function () use ($actor, $d, $hash): array {
             $existing = DB::table('whs_transfers')
                 ->where('idempotency_key', $d['idempotency_key'])
                 ->lockForUpdate()
@@ -53,9 +55,8 @@ final class TransferService
             abort_if(DB::table('whs_transfers')->where('business_key', $d['business_key'])->exists(),
                 409, 'Business key already used by another transfer.');
 
-            // Sắp xếp dòng theo khóa cố định để giảm nguy cơ deadlock khi lock
+            // Dòng đã được sắp theo SKU/UoM để khóa theo thứ tự cố định.
             $lines = $d['lines'];
-            usort($lines, fn(array $a, array $b) => strcmp($a['sku_id'].':'.$a['uom'], $b['sku_id'].':'.$b['uom']));
 
             $this->source->lockAndVerifyDispatch($actor, $d, $lines);
 
@@ -84,7 +85,7 @@ final class TransferService
             $movementIds = [];
             foreach ($lines as $line) {
                 $lineId = (string) Str::ulid();
-                $qty = $this->formatQty($line['qty']);
+                $qty = (string) $line['qty'];
 
                 DB::table('whs_transfer_lines')->insert([
                     'id' => $lineId,
@@ -92,8 +93,8 @@ final class TransferService
                     'sku_id' => $line['sku_id'],
                     'uom' => $line['uom'],
                     'dispatched_qty' => $qty,
-                    'received_qty' => '0.0000',
-                    'discrepancy_qty' => '0.0000',
+                    'received_qty' => 0,
+                    'discrepancy_qty' => 0,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ]);
@@ -122,7 +123,14 @@ final class TransferService
                 'status' => 'in_transit',
                 'movements' => $movementIds,
             ];
-        });
+        };
+
+        try {
+            return DB::transaction($work, 3);
+        } catch (UniqueConstraintViolationException) {
+            // Hai request cùng khóa chạy song song: request thua đọc lại và replay.
+            return DB::transaction($work, 3);
+        }
     }
 
     public function receive(User $actor, string $transferId, array $receivedByLineId, string $idempotencyKey): array
@@ -130,6 +138,7 @@ final class TransferService
         abort_unless($actor->exists && $actor->can('access Inventory'), 403);
         $this->assertActionKey($idempotencyKey);
 
+        abort_if($receivedByLineId === [], 422, 'Received lines are required.');
         $normalizedReceived = $this->normalizeReceivedMap($receivedByLineId);
         $contentHash = $this->hashActionPayload('receive', [
             'transfer_id' => $transferId,
@@ -147,7 +156,8 @@ final class TransferService
                 return $replayed;
             }
 
-            abort_unless($transfer->status === 'in_transit', 409, 'Transfer is not in_transit.');
+            abort_unless(in_array($transfer->status, ['in_transit', 'partially_received'], true),
+                409, 'Transfer has nothing left to receive.');
 
             $lines = DB::table('whs_transfer_lines')->where('transfer_id', $transferId)->lockForUpdate()->get();
             $now = now();
@@ -157,25 +167,28 @@ final class TransferService
             $unknown = array_diff(array_map('strval', array_keys($normalizedReceived)), $lines->pluck('id')->all());
             abort_if($unknown !== [], 422, 'Unknown transfer line.');
 
+            // Mỗi lần nhận là lượng của riêng đợt đó, không được vượt phần còn in-transit.
             foreach ($lines as $line) {
-                $recv = (float) ($normalizedReceived[$line->id] ?? 0);
-                $disp = (float) $line->dispatched_qty;
-                if ($recv < 0 || $recv > $disp) {
+                $recv = $normalizedReceived[$line->id] ?? 0;
+                $disp = (int) $line->dispatched_qty;
+                $total = (int) $line->received_qty + $recv;
+                if ($total > $disp) {
                     throw new HttpException(422, "Invalid received quantity for line {$line->id}.");
                 }
 
-                $discrepancy = max(0.0, $disp - $recv);
-                $recvStr = $this->formatQty($recv);
-                $discStr = $this->formatQty($discrepancy);
+                $discrepancy = $disp - $total;
+                $recvStr = (string) $recv;
 
                 if ($discrepancy > 0) {
                     $hasShortage = true;
                 }
 
                 DB::table('whs_transfer_lines')->where('id', $line->id)->update([
-                    'received_qty' => $recvStr,
-                    'discrepancy_qty' => $discStr,
-                    'reconciliation_status' => $discrepancy > 0 ? 'pending_reconciliation' : null,
+                    'received_qty' => $total,
+                    'discrepancy_qty' => $discrepancy,
+                    'reconciliation_status' => $discrepancy > 0
+                        ? 'pending_reconciliation'
+                        : ($line->reconciliation_status === null ? null : 'resolved'),
                     'updated_at' => $now,
                 ]);
 
@@ -210,121 +223,84 @@ final class TransferService
                 'reconciliation_required' => $hasShortage,
             ];
 
-            $this->storeActionReceipt($transferId, 'receive', $idempotencyKey, $contentHash, $result, $now);
+            $this->storeActionReceipt($transferId, 'receive', $idempotencyKey, $contentHash, $result, $actorId, $now);
 
             return ['replayed' => false] + $result;
-        });
+        }, 3);
     }
 
-    public function cancelAfterDispatch(User $actor, string $transferId, string $reason, string $idempotencyKey): array
+    /**
+     * PENDING: hủy sau xuất chưa chứng minh hàng đã quay về kho nguồn. Chờ nhóm/G0 duyệt bước
+     * xác nhận nhận hàng hoàn; trước đó từ chối an toàn, không ghi movement, hàng giữ in-transit.
+     */
+    public function cancelAfterDispatch(User $actor, string $transferId, string $reason, string $idempotencyKey): never
     {
         abort_unless($actor->exists && $actor->can('access Inventory'), 403);
         abort_unless(filled($reason), 422, 'Cancellation reason is required.');
         $this->assertActionKey($idempotencyKey);
 
-        $normalizedReason = trim($reason);
-        $contentHash = $this->hashActionPayload('cancel_after_dispatch', [
-            'transfer_id' => $transferId,
-            'reason' => $normalizedReason,
-        ]);
+        $transfer = DB::table('whs_transfers')->where('id', $transferId)->first();
+        abort_if($transfer === null, 404, 'Transfer not found.');
+        $this->source->authorizeLeg($actor, 'source', $transfer->source_warehouse_id, $transfer->source_location_id);
+        $this->source->authorizeLeg($actor, 'destination', $transfer->dest_warehouse_id, $transfer->dest_location_id);
 
-        return DB::transaction(function () use ($actor, $transferId, $normalizedReason, $idempotencyKey, $contentHash): array {
-            $transfer = DB::table('whs_transfers')->where('id', $transferId)->lockForUpdate()->first();
-            abort_if($transfer === null, 404, 'Transfer not found.');
-
-            $this->source->authorizeLeg($actor, 'source', $transfer->source_warehouse_id, $transfer->source_location_id);
-            $this->source->authorizeLeg($actor, 'destination', $transfer->dest_warehouse_id, $transfer->dest_location_id);
-
-            if ($replayed = $this->findReplayAction($transferId, 'cancel_after_dispatch', $idempotencyKey, $contentHash)) {
-                return $replayed;
-            }
-
-            // Nhận một phần: chỉ hoàn phần còn in-transit, hàng đã nhận ở lại kho đích.
-            abort_unless(in_array($transfer->status, ['in_transit', 'partially_received'], true),
-                409, 'Only in_transit or partially_received transfer can be reversed.');
-
-            $lines = DB::table('whs_transfer_lines')->where('transfer_id', $transferId)->lockForUpdate()->get();
-            $now = now();
-            $actorId = (string) $actor->getAuthIdentifier();
-
-            foreach ($lines as $line) {
-                $remaining = (float) $line->dispatched_qty - (float) $line->received_qty;
-                if ($remaining <= 0) {
-                    continue;
-                }
-                $remStr = $this->formatQty($remaining);
-
-                $revTransit = $this->source->applyMovement(
-                    $transferId, 'reversal_in_transit',
-                    'IN_TRANSIT', $transferId,
-                    $line->sku_id, '-'.$remStr, $this->lineKey($idempotencyKey, $line->id), $actorId
-                );
-                $revSource = $this->source->applyMovement(
-                    $transferId, 'reversal_source',
-                    $transfer->source_warehouse_id, $transfer->source_location_id,
-                    $line->sku_id, $remStr, $this->lineKey($idempotencyKey, $line->id), $actorId, $revTransit
-                );
-
-                // discrepancy_qty giữ nguyên để truy vết; chỉ đóng việc đối soát.
-                if ($line->reconciliation_status === 'pending_reconciliation') {
-                    DB::table('whs_transfer_lines')->where('id', $line->id)->update([
-                        'reconciliation_status' => 'resolved',
-                        'updated_at' => $now,
-                    ]);
-                }
-
-                $this->insertMovementRecord($transferId, $line->id, 'reversal_in_transit', 'IN_TRANSIT', $transferId, $line->sku_id, '-'.$remStr, $this->lineKey($idempotencyKey, $line->id), $actorId, $now, $revTransit);
-                $this->insertMovementRecord($transferId, $line->id, 'reversal_source', $transfer->source_warehouse_id, $transfer->source_location_id, $line->sku_id, $remStr, $this->lineKey($idempotencyKey, $line->id), $actorId, $now, $revSource);
-            }
-
-            DB::table('whs_transfers')->where('id', $transferId)->update([
-                'status' => 'reversed',
-                'reason' => $normalizedReason,
-                'version' => ((int) $transfer->version) + 1,
-                'updated_at' => $now,
-            ]);
-
-            $result = ['transfer_id' => $transferId, 'status' => 'reversed'];
-
-            $this->storeActionReceipt($transferId, 'cancel_after_dispatch', $idempotencyKey, $contentHash, $result, $now);
-
-            return ['replayed' => false] + $result;
-        });
+        abort(409, 'Pending policy: return-receipt confirmation is not approved; stock remains in transit.');
     }
 
     private function validateDispatchInput(array $input): array
     {
-        foreach (['transfer_ref', 'source_warehouse_id', 'source_location_id', 'dest_warehouse_id', 'dest_location_id', 'business_key', 'idempotency_key'] as $field) {
-            if (!isset($input[$field]) || !is_string($input[$field]) || trim($input[$field]) === '') {
-                throw new InvalidArgumentException("Missing or invalid field: {$field}");
+        $limits = [
+            'transfer_ref' => 64, 'source_warehouse_id' => 100, 'source_location_id' => 100,
+            'dest_warehouse_id' => 100, 'dest_location_id' => 100,
+            'business_key' => 160, 'idempotency_key' => 160,
+        ];
+        foreach ($limits as $field => $max) {
+            $this->assertText($input[$field] ?? null, $field, $max);
+        }
+        abort_unless(is_array($input['lines'] ?? null) && $input['lines'] !== [], 422, 'Transfer requires at least one line.');
+
+        $lines = [];
+        foreach ($input['lines'] as $line) {
+            abort_unless(is_array($line), 422, 'Invalid transfer line.');
+            if (!empty($line['serial_no']) || !empty($line['lot_id']) || !empty($line['requires_uom_conversion'])) {
+                throw new HttpException(409, 'Pending G0 configuration for serial/lot/UoM conversion.');
             }
+            $this->assertText($line['sku_id'] ?? null, 'sku_id', 100);
+            $this->assertText($line['uom'] ?? null, 'uom', 32);
+            $qty = $this->wholeQty($line['qty'] ?? null);
+            abort_if($qty === 0, 422, 'Line qty must be positive.');
+            // Trùng SKU/UoM làm bước kiểm tra tồn từng dòng bị qua mặt.
+            $key = mb_strtolower($line['sku_id'])."\0".mb_strtolower($line['uom']);
+            abort_if(isset($lines[$key]), 422, 'Duplicate SKU/UoM line.');
+            $lines[$key] = ['sku_id' => $line['sku_id'], 'uom' => $line['uom'], 'qty' => $qty];
         }
-        foreach (['business_key', 'idempotency_key'] as $field) {
-            abort_if(mb_strlen($input[$field]) > 160, 422, "{$field} is too long.");
-        }
-        if (empty($input['lines']) || !is_array($input['lines'])) {
-            throw new InvalidArgumentException('Transfer requires at least one line.');
-        }
+        ksort($lines);
+        $input['lines'] = array_values($lines);
+
         return $input;
+    }
+
+    private function assertText(mixed $value, string $field, int $max): void
+    {
+        abort_unless(is_string($value) && trim($value) !== '' && mb_strlen($value) <= $max,
+            422, "Missing or invalid field: {$field}");
+    }
+
+    /** Ledger dùng BIGINT theo UoM nguồn; số lẻ bị từ chối cho tới khi G0 chốt làm tròn. */
+    private function wholeQty(mixed $value): int
+    {
+        abort_unless((is_int($value) || is_float($value) || is_string($value))
+            && preg_match('/^\d{1,15}(\.0{1,4})?$/D', (string) $value) === 1,
+            422, 'Quantity must be a non-negative whole number.');
+
+        return (int) $value;
     }
 
     private function assertDifferentLegs(array $d): void
     {
         if ($d['source_warehouse_id'] === $d['dest_warehouse_id']
             && $d['source_location_id'] === $d['dest_location_id']) {
-            throw new InvalidArgumentException('Source and destination must differ.');
-        }
-    }
-
-    private function assertSupportedConfig(array $lines): void
-    {
-        foreach ($lines as $line) {
-            if (!empty($line['serial_no']) || !empty($line['lot_id']) || !empty($line['requires_uom_conversion'])) {
-                throw new HttpException(409, 'Pending G0 configuration for serial/lot/UoM conversion.');
-            }
-            if (!isset($line['qty']) || (float) $line['qty'] <= 0) {
-                throw new InvalidArgumentException('Line qty must be positive.');
-            }
+            throw new HttpException(422, 'Source and destination must differ.');
         }
     }
 
@@ -339,17 +315,11 @@ final class TransferService
         return hash('sha256', $key.':'.$lineId);
     }
 
-    private function formatQty(float|string $qty): string
-    {
-        return number_format((float) $qty, 4, '.', '');
-    }
-
     private function normalizeReceivedMap(array $receivedByLineId): array
     {
         $normalized = [];
         foreach ($receivedByLineId as $lineId => $qty) {
-            abort_unless(is_numeric($qty), 422, 'Received quantity must be numeric.');
-            $normalized[(string) $lineId] = $this->formatQty((float) $qty);
+            $normalized[(string) $lineId] = $this->wholeQty($qty);
         }
         ksort($normalized);
 
@@ -396,28 +366,21 @@ final class TransferService
         string $idempotencyKey,
         string $contentHash,
         array $result,
+        string $actorId,
         mixed $now
     ): void {
-        $encoded = json_encode($result, JSON_THROW_ON_ERROR);
-
-        try {
-            DB::table('whs_transfer_actions')->insert([
-                'id' => (string) Str::ulid(),
-                'transfer_id' => $transferId,
-                'action_type' => $actionType,
-                'idempotency_key' => $idempotencyKey,
-                'content_hash' => $contentHash,
-                'response_json' => $encoded,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-        } catch (QueryException $e) {
-            $replayed = $this->findReplayAction($transferId, $actionType, $idempotencyKey, $contentHash);
-            if ($replayed !== null) {
-                return;
-            }
-            throw $e;
-        }
+        // Không nuốt lỗi unique: nếu trùng phải rollback cả movement của transaction này.
+        DB::table('whs_transfer_actions')->insert([
+            'id' => (string) Str::ulid(),
+            'transfer_id' => $transferId,
+            'action_type' => $actionType,
+            'idempotency_key' => $idempotencyKey,
+            'content_hash' => $contentHash,
+            'response_json' => json_encode($result, JSON_THROW_ON_ERROR),
+            'performed_by' => $actorId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
     }
 
     private function insertMovementRecord(
