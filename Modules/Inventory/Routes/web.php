@@ -12,3 +12,15 @@ ExampleRoutes::register('Inventory', 'inventory');
 Route::post('/modules/inventory/receipts/confirm', \Modules\Inventory\Receipts\ConfirmReceipt::class)
     ->middleware(['auth', 'can:access Inventory'])
     ->name('modules.inventory.receipts.confirm');
+
+Route::post('/modules/inventory/returns', \Modules\Inventory\Returns\RecordReturnController::class)
+    ->middleware(['auth', 'can:access Inventory'])
+    ->name('modules.inventory.returns.record');
+
+Route::post('/modules/inventory/returns/{returnId}/approve', \Modules\Inventory\Returns\ApproveReturnController::class)
+    ->middleware(['auth', 'can:access Inventory'])
+    ->name('modules.inventory.returns.approve');
+
+Route::get('/modules/inventory/traceability', \Modules\Inventory\Traceability\TraceLotSerialController::class)
+    ->middleware(['auth', 'can:access Inventory'])
+    ->name('modules.inventory.traceability.show');
