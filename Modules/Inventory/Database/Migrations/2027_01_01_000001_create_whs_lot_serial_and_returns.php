@@ -68,6 +68,7 @@ return new class extends Migration {
             $t->dateTime('approved_at', 0)->nullable();
             $t->string('approval_idempotency_key', 160)->nullable()->unique();
             $t->char('approval_payload_hash', 64)->nullable();
+            $t->string('ledger_status', 32)->default('pending'); // pending, posted, not_required
             $t->string('notification_status', 32)->default('pending');
 
             $t->index(['source_module', 'source_id'], 'whs_return_source');

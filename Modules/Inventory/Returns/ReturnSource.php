@@ -27,6 +27,15 @@ interface ReturnSource
     public function lockForReturn(User $actor, array $reference): array;
 
     /**
+     * Report whether G0 return disposition policy and production stock ledger
+     * are confirmed/ready. When false, restock/scrap dispositions remain in
+     * pending_ledger state without mutating available stock.
+     *
+     * @return array{g0_disposition_confirmed:bool,ledger_ready:bool}
+     */
+    public function policyStatus(): array;
+
+    /**
      * Notify related modules (Sales/POS/Ecommerce/Purchase) after disposition approval.
      * Return true if dispatched, false if pending downstream integration.
      */

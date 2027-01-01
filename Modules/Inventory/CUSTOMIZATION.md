@@ -791,3 +791,37 @@ P §6, W §3–5, §6 MF-01 và §9. Giang ưu tiên tra policy giáo viên. Ch�
 | G0-05 | Ai được lập, xác nhận, hủy và duyệt theo từng kho hoặc vị trí? | Phạm vi bản ghi, T06 | Pending |
 
 **Điểm phối hợp với Purchase và Giang** Xác nhận nguồn cấp ID lần giao, cơ chế nhận từng phần, kiểm tra version, kênh trả kết quả và cách đối soát khi mất phản hồi. Xác nhận nơi ghi nhận hàng hỏng theo cấu hình. Chỉ chuyển sang INV-02 khi G0 và thiết kế được duyệt.
+
+---
+
+## 10. INV-05 · Rà soát thiết kế truy vết lô/serial và xử lý hàng trả (WHS-MF-05 · Issue #14)
+
+| Trường | Nội dung |
+|---|---|
+| Yêu cầu truy vết | `WHS-FR-05`, `WHS-MF-05`, `WHS-RQ-CORE-05`, `WHS-AC-05` |
+| Trạng thái thiết kế | Đã rà soát; phần cốt lõi truy vết & cách ly hàng trả chạy độc lập, **giữ phần phụ thuộc G0 và production stock ledger ở trạng thái `pending`** |
+
+### 10.1. Phạm vi đã triển khai độc lập (không phụ thuộc G0/ledger)
+
+1. **Truy vết lô/serial (`TraceabilityService`, `GET /modules/inventory/traceability`)**:
+   - Tra cứu theo `serial`, `lot` (+ `sku`) hoặc `source_id`, kiểm tra quyền kho/vị trí qua `ReturnSource::authorizeTrace()` trên từng bản ghi.
+   - Liên kết từ `whs_lot_serial_records` về chứng từ nhập gốc (`whs_receipts` / `whs_receipt_lines`), chuỗi sự kiện `whs_traceability_events` (`receipt` → `transfer` → `issue` → `return_*`) và các phiếu trả `whs_returns` / `whs_return_lines`.
+2. **Ghi nhận hàng trả vào cách ly (`ReturnService::recordReturn`, `POST /modules/inventory/returns`)**:
+   - Mọi hàng trả khi mới tiếp nhận đều đi vào `quarantine_qty` với trạng thái `pending_inspection` và `ledger_status = 'pending'`, tuyệt đối không tự cộng vào `available_qty`.
+   - Áp dụng `business_key`, `idempotency_key`, `payload_hash` (SHA-256) chống ghi nhận trùng; ghi `whs_return_audit_logs`.
+3. **Cách ly hàng trả (`WHS-AC-05`, `ReturnService::canAllocateForIssue`)**:
+   - Hàng ở trạng thái `quarantine` hoặc `pending_ledger` trả về `0` khi kiểm tra khả dụng xuất bán, dù tồn thực tế trong `quarantine_qty > 0`.
+4. **Phân loại `quarantine` (`ReturnService::approveDisposition`, `POST /modules/inventory/returns/{returnId}/approve`)**:
+   - Kiểm tra quyền duyệt (`authorizeApproval`) và `version` (optimistic locking).
+   - Chặn `restock` đối với nguồn chưa xác minh (`source_verified = false`), hàng hết hạn (`expiry <= today` hoặc `condition = 'expired'`) và hàng lỗi (`condition = 'defective'`).
+   - Phân loại `quarantine` hoàn tất ngay với `status = 'approved'`, `ledger_status = 'not_required'`.
+
+### 10.2. Các điểm phụ thuộc G0 / Stock Ledger giữ trạng thái `pending`
+
+| Mã phụ thuộc | Nội dung chưa chốt / chưa có hạ tầng | Cách xử lý hiện tại trong code |
+|---|---|---|
+| **G0-01** | Phạm vi duy nhất của serial (toàn hệ thống, theo SKU hay theo kho) | `ReturnSource::policyStatus()` kiểm soát; không tự hardcode unique constraint toàn cục trên `serial`. |
+| **G0-07** | Chính sách phân loại hàng trả (`restock`/`scrap`), ngưỡng & vai trò duyệt cuối | `ReturnSource::policyStatus()['g0_disposition_confirmed']` mặc định `false` cho đến khi G0 chốt. |
+| **Ledger-01** | Production stock ledger thống nhất (`whs_stock_movements` hiện chỉ hỗ trợ `receipt_line_id` của MF-01) | Khi `g0_disposition_confirmed = false` hoặc `ledger_ready = false`, quyết định `restock` / `scrap` chuyển phiếu sang `status = 'pending_ledger'`, `ledger_status = 'pending'`, **không** tự cộng `available_qty` hay ghi sổ giả. |
+| **Integration-01** | Thông báo liên phân hệ (`Sales` / `POS` / `Ecommerce` / `Purchase`) | `notification_status` giữ `pending` khi chưa có module nguồn thực hoặc khi phiếu đang `pending_ledger`. |
+

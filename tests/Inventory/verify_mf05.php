@@ -77,6 +77,8 @@ try {
     $source = new class($manager->getKey()) implements ReturnSource {
         public bool $allowed = true;
         public bool $verified = true;
+        public bool $g0Confirmed = false;
+        public bool $ledgerReady = false;
         public function __construct(public mixed $managerId) {}
 
         public function authorize(User $actor, string $module, string $id, string $warehouse, string $location): void
@@ -100,6 +102,14 @@ try {
                 'source_verified' => $this->verified,
                 'original_order_module' => $this->verified ? ($reference['original_order_module'] ?? 'Sales') : null,
                 'original_order_id' => $this->verified ? ($reference['original_order_id'] ?? 'SO-100') : null,
+            ];
+        }
+
+        public function policyStatus(): array
+        {
+            return [
+                'g0_disposition_confirmed' => $this->g0Confirmed,
+                'ledger_ready' => $this->ledgerReady,
             ];
         }
 
@@ -212,9 +222,32 @@ try {
     deniedMf05(403, fn () => $returnService->approveDisposition($keeper, $recorded['return_id'], $approvePayload), 'keeper cannot approve');
     deniedMf05(409, fn () => $returnService->approveDisposition($manager, $recorded['return_id'], ['version' => 99] + $approvePayload), 'stale version rejected');
 
-    $approved = $returnService->approveDisposition($manager, $recorded['return_id'], $approvePayload);
-    expectMf05(!$approved['replayed'] && $approved['status'] === 'approved', 'restock approved');
-    expectMf05($returnService->canAllocateForIssue('SKU-PHONE', 'W1', 'B1', null, 'SN-1001-'.$tag) === 1, 'restocked item now allocatable');
+    // While G0/ledger is pending, restock stays pending_ledger and available_qty remains 0
+    $pendingLedger = $returnService->approveDisposition($manager, $recorded['return_id'], $approvePayload);
+    expectMf05(
+        !$pendingLedger['replayed'] && $pendingLedger['status'] === 'pending_ledger' && $pendingLedger['ledger_status'] === 'pending',
+        'restock kept pending_ledger when G0/ledger pending'
+    );
+    expectMf05($returnService->canAllocateForIssue('SKU-PHONE', 'W1', 'B1', null, 'SN-1001-'.$tag) === 0, 'pending_ledger item not allocatable');
+
+    // When G0 disposition policy & ledger are confirmed, restock posts to available
+    $source->g0Confirmed = true;
+    $source->ledgerReady = true;
+    $ret2 = $returnService->recordReturn($keeper, [
+        'source_id' => 'RMA-OK-'.$tag,
+        'business_key' => 'RET-OK-'.$tag,
+        'idempotency_key' => 'IK-OK-'.$tag,
+        'lines' => [[
+            'source_line_id' => 'RL1', 'sku' => 'SKU-OK', 'uom' => 'EA', 'returned_qty' => 1,
+            'lot' => 'LOT-OK', 'serial' => 'SN-OK-'.$tag, 'expiry' => '2028-12-31',
+            'return_reason' => 'Wrong size', 'condition' => 'good',
+        ]],
+    ] + $retPayload);
+    $approved = $returnService->approveDisposition($manager, $ret2['return_id'], [
+        'idempotency_key' => 'APP-OK-'.$tag,
+    ] + $approvePayload);
+    expectMf05(!$approved['replayed'] && $approved['status'] === 'approved' && $approved['ledger_status'] === 'posted', 'restock approved when G0/ledger ready');
+    expectMf05($returnService->canAllocateForIssue('SKU-OK', 'W1', 'B1', null, 'SN-OK-'.$tag) === 1, 'restocked item now allocatable');
 
     // Unverified source + defective/expired cannot be restocked
     $source->verified = false;

@@ -57,6 +57,7 @@ final class ReturnService
                     'version' => 1,
                     'recorded_by' => (string) $actor->getKey(),
                     'recorded_at' => $time,
+                    'ledger_status' => 'pending',
                     'notification_status' => 'pending',
                 ]);
 
@@ -173,13 +174,23 @@ final class ReturnService
 
             $time = now('UTC');
             $today = $time->toDateString();
+            $policy = $this->source->policyStatus();
+            $canPostLedger = (bool) ($policy['g0_disposition_confirmed'] ?? false)
+                && (bool) ($policy['ledger_ready'] ?? false);
 
+            $needsLedger = false;
             foreach ($d['dispositions'] as $disp) {
                 $line = $lines->get($disp['source_line_id']);
                 abort_if(!$line, 422, 'Unknown return line');
-
-                $this->applyLineDisposition($actor, $return, $line, $disp, $today, $time);
+                if ($disp['disposition'] !== 'quarantine') {
+                    $needsLedger = true;
+                }
+                $this->applyLineDisposition($actor, $return, $line, $disp, $today, $time, $canPostLedger);
             }
+
+            $pendingLedger = $needsLedger && !$canPostLedger;
+            $nextReturnStatus = $pendingLedger ? 'pending_ledger' : 'approved';
+            $nextLedgerStatus = !$needsLedger ? 'not_required' : ($pendingLedger ? 'pending' : 'posted');
 
             $summary = [
                 'return_id' => $returnId,
@@ -187,28 +198,33 @@ final class ReturnService
                 'source_id' => $return->source_id,
                 'original_order_module' => $return->original_order_module,
                 'original_order_id' => $return->original_order_id,
+                'status' => $nextReturnStatus,
+                'ledger_status' => $nextLedgerStatus,
                 'dispositions' => $d['dispositions'],
             ];
-            $notified = $this->source->notifyReturnProcessed($actor, $summary);
+            $notified = $pendingLedger ? false : $this->source->notifyReturnProcessed($actor, $summary);
 
             DB::table('whs_returns')->where('id', $returnId)->update([
-                'status' => 'approved',
+                'status' => $nextReturnStatus,
                 'version' => (int) $return->version + 1,
                 'approved_by' => (string) $actor->getKey(),
                 'approved_at' => $time,
                 'approval_idempotency_key' => $d['idempotency_key'],
                 'approval_payload_hash' => $approvalHash,
+                'ledger_status' => $nextLedgerStatus,
                 'notification_status' => $notified ? 'dispatched' : 'pending',
             ]);
 
             DB::table('whs_return_audit_logs')->insert([
                 'id' => (string) Str::uuid(),
                 'return_id' => $returnId,
-                'action' => 'disposition_approved',
+                'action' => $pendingLedger ? 'disposition_pending_ledger' : 'disposition_approved',
                 'before_status' => $return->status,
-                'after_status' => 'approved',
+                'after_status' => $nextReturnStatus,
                 'actor_id' => (string) $actor->getKey(),
-                'reason' => 'Approved return disposition classification',
+                'reason' => $pendingLedger
+                    ? 'Disposition recorded; stock posting pending G0/ledger confirmation'
+                    : 'Approved return disposition classification',
                 'created_at' => $time,
             ]);
 
@@ -249,7 +265,8 @@ final class ReturnService
         object $line,
         array $disp,
         string $today,
-        \DateTimeInterface $time
+        \DateTimeInterface $time,
+        bool $canPostLedger
     ): void {
         $choice = $disp['disposition'];
         if ($choice === 'restock') {
@@ -274,18 +291,25 @@ final class ReturnService
         $newQuarantine = (int) $lotSerial->quarantine_qty - $qty;
         $newAvailable = (int) $lotSerial->available_qty;
 
-        if ($choice === 'restock') {
-            $newAvailable += $qty;
-            $newStatus = 'available';
-            $eventType = 'return_restocked';
-            $bucket = 'available';
-            $delta = $qty;
-        } elseif ($choice === 'quarantine') {
+        if ($choice === 'quarantine') {
             $newQuarantine = (int) $lotSerial->quarantine_qty;
             $newStatus = $newAvailable > 0 ? 'available' : 'quarantine';
             $eventType = 'return_quarantined';
             $bucket = 'quarantine';
             $delta = 0;
+        } elseif (!$canPostLedger) {
+            // Keep stock held in quarantine until G0 disposition policy & production ledger are ready.
+            $newQuarantine = (int) $lotSerial->quarantine_qty;
+            $newStatus = $newAvailable > 0 ? 'available' : 'quarantine';
+            $eventType = $choice === 'restock' ? 'return_restock_pending_ledger' : 'return_scrap_pending_ledger';
+            $bucket = 'quarantine';
+            $delta = 0;
+        } elseif ($choice === 'restock') {
+            $newAvailable += $qty;
+            $newStatus = 'available';
+            $eventType = 'return_restocked';
+            $bucket = 'available';
+            $delta = $qty;
         } else {
             $newStatus = $newAvailable > 0 ? 'available' : 'scrapped';
             $eventType = 'return_scrapped';
@@ -414,6 +438,7 @@ final class ReturnService
             'idempotency_key' => $return->idempotency_key,
             'status' => $return->status,
             'version' => (int) $return->version,
+            'ledger_status' => $return->ledger_status,
             'notification_status' => $return->notification_status,
             'replayed' => $replay,
             'lines' => $lines->all(),
